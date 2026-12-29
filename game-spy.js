@@ -1,0 +1,22 @@
+{
+const PLACES='Airport,Amusement park,Aquarium,Bakery,Bank,Beach,Bowling alley,Campground,Casino,Church,Circus,Cruise ship,Dentist\'s office,Farm,Fire station,Gas station,Grocery store,Gym,Hair salon,High school,Hospital,Hotel,Ice rink,Jail,Laundromat,Library,Movie theater,Museum,Nail salon,Night club,Office,Police station,Pool party,Restaurant kitchen,Ski lodge,Space station,Stadium,Submarine,Subway,TV studio,Wedding,Zoo'.split(',').map(q=>({q}));
+const ASK=['How did you get here today?','What are you wearing right now?','Would you bring a kid here?','What does it smell like in here?','How much does it cost to be here?','Do you come here often?','What was the last thing you touched?','Is it loud here?','Who is in charge around here?','What time of day is it busiest?','Would you eat something here?','What would get you kicked out?'];
+const {ui,go,run,stop,deal,sound,over,esc,mix,set,save,draw}=Party,{btn,big}=ui;
+Party.game({
+short:'Everyone sees the same secret place, except the spy. Ask each other questions to catch the spy before they work out where you are.',
+rules:[['Look in secret.','Pass the phone around. Everyone sees the place, but one player only sees "You\'re the spy".'],['Ask questions.','The first player asks anyone a question, such as "What are you wearing here?" Whoever answers asks the next one. You can\'t ask the person who just asked you.'],['Be careful.','Answer well enough to prove you know the place, but not so well that the spy works it out.'],['Vote.','When time runs out, or whenever everyone agrees, count to three and point at who you think it is.'],['Spy, take a shot.','The spy can stop the game at any time to reveal themselves and guess the place.']],
+win:'everyone else wins if they vote out the spy. The spy wins if the wrong person is voted out, the vote is tied, or they name the place.',tip:'The list of possible places is on screen for everyone, so the spy can study it too.',noun:'places',items:PLACES,minutes:true,noscore:true,
+settings:[['secs','Time to talk',[[240,'4 min'],[360,'6 min'],[480,'8 min']],360]],
+start:g=>{g.place=deal('main',PLACES)[0].q;g.list=mix([g.place,...mix(PLACES.map(x=>x.q).filter(q=>q!==g.place)).slice(0,19)]).sort();g.spy=Math.random()*g.names.length|0;g.first=Math.random()*g.names.length|0;g.i=0;go('look')},
+timeup:g=>{sound(220,1,'square');navigator.vibrate?.([200,80,200]);go('vote')},
+views:{
+ look:g=>ui.pass(g.names[g.i],`<div class="card ${g.i===g.spy?'hot':''}">${g.i===g.spy?"<b>You're the spy</b><p>Blend in and work out where everyone is.</p>":`<p>You are all at the</p><b>${esc(g.place)}</b><p>Find out who doesn't know.</p>`}</div>`,big(g.i<g.names.length-1?'Hide and pass':'Hide and start','seen')),
+ talk:g=>`<h2 class="big">Find the spy</h2><p>${esc(g.names[g.first])} asks the first question.</p>${ui.timer()}<div class="two">${btn('Time to vote','vote')}${btn("I'm the spy, let me guess",'spy','',ui.sure('Tap again to stop and guess'))}</div><div class="who"><p>Stuck? Try asking</p>${esc(ASK[g.ask])}<div style="margin-top:12px">${btn('Another idea','ask')}</div></div><div class="who"><p>It could be any of these</p>${g.list.map(esc).join(', ')}</div>`,
+ vote:g=>`<h2 class="big">Who is the spy?</h2><p>Count to three and point. Who got the most votes?</p><div class="two">${g.names.map((n,i)=>btn(esc(n),'pick',i,ui.sure('Tap again'))).join('')}</div>${btn("It's a tie",'pick',-1,ui.sure('Tap again for a tie'))}`,
+ guess:g=>`<h2 class="big">Where are you?</h2><p>Spy, tap the place you think it is.</p><div class="opts">${g.list.map((q,k)=>btn(esc(q),'place',k,ui.sure('Tap again to guess this'))).join('')}</div>`},
+acts:{seen:(v,g)=>{if(++g.i<g.names.length)return go('look');g.ask=Math.random()*ASK.length|0;run(set().secs);go('talk')},
+ ask:(v,g)=>{g.ask=(g.ask+1)%ASK.length;const y=scrollY;save();draw();scrollTo(0,y)},vote:()=>{stop();go('vote')},spy:()=>{stop();go('guess')},
+ pick:(i,g)=>i===g.spy?end(g,false,'You caught the spy.'):end(g,true,i<0?'The vote was tied.':esc(g.names[i])+' was innocent.'),
+ place:(k,g)=>g.list[k]===g.place?end(g,true,'The spy worked out the place.'):end(g,false,`The spy guessed ${esc(g.list[k])}.`)}});
+const end=(g,spyWins,why)=>over(g.names.map((_,i)=>i).filter(i=>(i===g.spy)===spyWins),spyWins?g.names[g.spy]+' wins!':'Spy caught!',`<p>${why}</p><div class="card small"><p>The place was</p><b>${esc(g.place)}</b><p>The spy was ${esc(g.names[g.spy])}</p></div>`);
+}
