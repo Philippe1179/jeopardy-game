@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Jeopardy game night</title>
+<meta name="claude:search" content="A playable Jeopardy-style trivia quiz for one to six players sharing one phone, laptop or TV. Players pick clues from a blue board of categories and dollar values, buzz in on their podium, and score right or wrong through two rounds, hidden Daily Doubles and Final Jeopardy. Has three ready-made games with no repeated questions, plus a mixed trivia board. Royal blue game-show stage with gold values and handwritten names. Also called a quiz show, trivia board or party game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#1021a0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jeopardy">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Kreon:wght@400;600;700&family=Permanent+Marker&display=swap">
+<style>
+:root{color-scheme:dark;--stage:#1021a0;--case:#050a3d;--tile:#1f3ae0;--gold:#ffd078;--ink:#fff;--soft:#cdd6ff;--red:#d92b3a}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--stage)}
+body{margin:0;background:var(--stage);color:var(--ink);font:17px/1.45 Kreon,Georgia,serif;min-height:100vh;display:flex;flex-direction:column;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:6px;min-height:44px;padding:8px 16px;background:var(--case);color:#fff}
+button:hover{background:#0b1466}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+h1:focus,h2:focus,p:focus{outline:0}
+.go{background:var(--gold);color:#10144a;font-weight:700}.go:hover{background:#ffe0a6}
+.no{background:var(--red)}.no:hover{background:#b91f2d}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:14px max(16px,3vw) 10px;max-width:1240px;width:100%;margin:auto;margin-block:0}
+h1{font:400 clamp(26px,4vw,36px)/1.05 Anton,Impact,sans-serif;margin:0;flex:1 1 200px}
+header label{display:flex;align-items:center;gap:6px;color:var(--soft);font-size:16px}
+select{background:var(--case);border:0;border-radius:6px;min-height:44px;padding:0 8px;font-size:16px}
+main{flex:1;display:flex;flex-direction:column;width:100%;max-width:1240px;margin:auto;margin-block:0;padding:0 max(16px,3vw)}
+#screen{flex:1;display:flex;flex-direction:column;background:var(--case);padding:8px;border-radius:10px;box-shadow:0 10px 0 #0a1573}
+.board{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.cat{display:grid;grid-template-rows:minmax(74px,1.1fr) repeat(5,minmax(58px,1fr));gap:6px}
+.cat h2{margin:0;background:var(--tile);display:grid;place-items:center;text-align:center;font:400 clamp(15px,1.75vw,23px)/1.15 Anton,Impact,sans-serif;padding:6px;text-shadow:2px 2px 0 #07104f}
+.cat button{background:var(--tile);border-radius:0;color:var(--gold);font:400 clamp(26px,4vw,50px)/1 Anton,Impact,sans-serif;padding:0;text-shadow:3px 3px 0 #07104f}
+.cat button:hover{background:#3853ff}.cat button:disabled{opacity:1;background:#14249a}
+.panel{flex:1;background:var(--tile);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:clamp(20px,4vw,48px);min-height:min(56vh,480px)}
+.panel p{margin:0;max-width:34em}
+.meta{color:var(--gold);font-size:19px;font-weight:600}
+.clue{font-size:clamp(24px,3.6vw,44px);line-height:1.22;font-weight:600;text-wrap:balance;text-shadow:2px 2px 0 #07104f;max-width:24em!important}
+.ans{font-size:clamp(24px,3.2vw,38px);line-height:1.2;color:var(--gold);font-weight:700;text-wrap:balance}
+.big{font:400 clamp(44px,8vw,92px)/1.05 Anton,Impact,sans-serif;margin:0;color:var(--gold);text-shadow:4px 4px 0 #07104f}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.row button{min-width:120px}
+.time{width:min(420px,100%);height:8px;background:#0d1a86}.time i{display:block;height:100%;background:#fff}
+#tl{font-size:16px;min-height:1.4em;color:#fff}
+input{background:#fff;color:#10144a;border:0;border-radius:6px;min-height:48px;padding:6px 12px;font-size:20px;width:100%}
+.judge{display:grid;gap:8px;width:min(560px,100%)}
+.judge div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;text-align:left}
+.judge b,.nm{font-family:"Permanent Marker",cursive;font-weight:400}
+.judge b{overflow-wrap:anywhere}
+.judge button[aria-pressed=false]{background:var(--case)}
+#hint{margin:20px 0 10px;text-align:center;color:var(--soft);min-height:1.5em}
+#pods{display:flex;gap:10px;justify-content:center;align-items:flex-end}
+.pod{flex:1 1 0;max-width:200px;padding:0;background:none;border-radius:10px 10px 0 0;display:flex;flex-direction:column;min-height:0}
+.pod:hover{background:none}
+.pod .sc{background:var(--case);color:#fff;font:400 clamp(20px,2.6vw,32px)/1 Anton,Impact,sans-serif;padding:10px 4px;border-radius:10px 10px 0 0;border:3px solid #4560ff;border-bottom:0}
+.pod .neg{color:#ff9aa2}
+.pod .nm{background:linear-gradient(#2c49f5,#1a2fc0);border:3px solid #4560ff;border-top:0;font-size:clamp(16px,2.3vw,27px);line-height:1.1;padding:12px 6px;height:84px;display:grid;place-items:center;overflow:hidden;overflow-wrap:anywhere}
+.pod.on .sc,.pod.on .nm{border-color:var(--gold)}.pod.on .sc{background:var(--gold);color:#10144a}
+.pod:disabled{opacity:.5}
+#add{flex:none;align-self:center;background:var(--case)}
+footer{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;background:#0a1573;padding:14px 16px}
+footer button{background:#1a2fc0}footer button:hover{background:#2c49f5}footer button[aria-pressed=true],#glist button[aria-pressed=true]{background:var(--gold);color:#10144a;font-weight:700}
+#glist{display:grid;gap:8px;margin-bottom:16px}#glist button{background:#1a2fc0}dialog p{margin:0 0 14px}
+dialog{border:0;border-radius:10px;background:var(--case);color:#fff;width:min(420px,calc(100vw - 32px));padding:22px}
+dialog::backdrop{background:#050a3dbb}
+dialog h2{margin:0 0 12px;font-size:24px}dialog label{display:block;margin-bottom:12px}
+dialog .row{justify-content:flex-start}dialog .row button{background:#1a2fc0;min-width:0}dialog .row .go{background:var(--gold)}dialog .row .no{background:var(--red)}
+#rules li{margin-bottom:6px}#rules ul{padding-left:20px;margin-top:0}
+@media(max-width:640px){
+.board{display:flex;flex-direction:column;gap:8px}
+.cat{grid-template:auto 48px/repeat(5,minmax(0,1fr));gap:3px}
+.cat h2{grid-column:1/-1;font-size:17px;padding:5px;text-shadow:none}
+.cat button{font-size:23px;min-height:48px;text-shadow:2px 2px 0 #07104f}
+#pods{flex-wrap:wrap}.pod{flex:1 1 28%;max-width:32%}.pod .nm{height:56px;padding:6px}
+h1{flex-basis:100%}
+}
+</style></head><body>
+<header><h1 id="title">Jeopardy!</h1>
+<label for="timer">Timer <select id="timer"><option value="0">Off</option><option value="10">10 sec</option><option value="20">20 sec</option><option value="30">30 sec</option></select></label>
+<button id="help">How to play</button><button id="undo">Undo</button></header>
+<main><section id="screen" aria-live="polite"></section><p id="hint"></p><section id="pods" aria-label="Players"></section></main>
+<footer id="foot"></footer>
+<dialog id="edit" aria-labelledby="eh"><h2 id="eh">Edit player</h2>
+<label for="ename">Name<input id="ename" maxlength="14" autocomplete="off"></label>
+<label for="escore">Score<input id="escore" type="number" step="100"></label>
+<div class="row"><button class="go" id="esave">Save</button><button id="epick">Give them the pick</button><button class="no" id="edel">Remove</button><button id="ecancel">Cancel</button></div></dialog>
+<dialog id="games" aria-labelledby="gh"><h2 id="gh">Choose a game</h2><p>Every game has its own questions. Starting one resets the scores, and Undo brings the old game back.</p><div id="glist"></div><button id="gclose">Cancel</button></dialog>
+<dialog id="rules" aria-labelledby="rh"><h2 id="rh">How to play</h2><ul>
+<li>Games 1, 2 and 3 each have a full set of questions, with no repeats between them. Mixed trivia deals a random board.</li>
+<li>Tap a podium to rename a player or fix a score. Add up to six players.</li>
+<li>Pick a clue. The first person to tap their podium, or press their number key, answers out loud as a question.</li>
+<li>Show the answer, then mark it right or wrong. Right adds the clue's value and wins the next pick. Wrong subtracts it.</li>
+<li>Daily Doubles are hidden on the board: one in round one, two in round two. Only the player with the pick answers, for a wager they choose.</li>
+<li>In Final Jeopardy, everyone with money wagers in secret, writes an answer on paper, then reveals.</li>
+<li>Playing alone works too: answer out loud and mark yourself honestly.</li></ul>
+<button class="go" id="rclose">Got it</button></dialog>
+<script>
+{
+// Each category: [name, [clue, response] x5 from easiest to hardest]
+const CATS=[
+["World capitals",[["This city on the Seine is the capital of France","What is Paris?"],["Its name means \"eastern capital\" in Japanese","What is Tokyo?"],["Not Sydney or Melbourne, but this planned city is Australia's capital","What is Canberra?"],["Straddling the Danube, this capital was formed by uniting three towns in 1873","What is Budapest?"],["At roughly 3,600 metres up, this city is Bolivia's seat of government","What is La Paz?"]]],
+["Outer space",[["It's the closest star to Earth","What is the Sun?"],["This \"Red Planet\" is home to Olympus Mons","What is Mars?"],["In 1969 this Apollo mission first landed people on the Moon","What is Apollo 11?"],["Saturn's largest moon, it has a thick atmosphere and lakes of liquid methane","What is Titan?"],["Launched in 1977, this probe became the first to enter interstellar space, in 2012","What is Voyager 1?"]]],
+["Animal kingdom",[["It's the tallest living land animal","What is a giraffe?"],["The largest animal known ever to have lived, it eats mostly tiny krill","What is a blue whale?"],["These are the only mammals capable of true powered flight","What are bats?"],["An octopus has this many hearts","What is three?"],["Along with the platypus, this spiny animal is one of the only egg-laying mammals","What is an echidna?"]]],
+["Food and drink",[["Mashed avocado is the base of this Mexican dip","What is guacamole?"],["Tofu is made from this bean","What is the soybean?"],["Dried stigmas of a crocus give us this very expensive spice","What is saffron?"],["Beef, beets and sour cream often meet in this Eastern European soup","What is borscht?"],["This Italian sauce of basil, pine nuts, garlic and cheese comes from Genoa","What is pesto?"]]],
+["At the movies",[["In this 1997 film, Jack and Rose meet aboard a doomed ocean liner","What is Titanic?"],["Woody and Buzz Lightyear first teamed up in this 1995 film","What is Toy Story?"],["He directed Jaws, E.T. and Jurassic Park","Who is Steven Spielberg?"],["This 2019 South Korean film was the first not in English to win the Best Picture Oscar","What is Parasite?"],["Orson Welles directed and starred in this 1941 film about a newspaper tycoon","What is Citizen Kane?"]]],
+["Famous books",[["Harry Potter attends this school of witchcraft and wizardry","What is Hogwarts?"],["Captain Ahab obsessively hunts this white whale","Who is Moby Dick?"],["Her novels include Emma and Pride and Prejudice","Who is Jane Austen?"],["Big Brother is watching in this George Orwell novel","What is Nineteen Eighty-Four (1984)?"],["This Gabriel García Márquez novel follows the Buendía family in Macondo","What is One Hundred Years of Solitude?"]]],
+["Science class",[["H₂O is the chemical formula for this","What is water?"],["It's the force that pulls a dropped apple to the ground","What is gravity?"],["Plants use this process to turn light, water and carbon dioxide into sugar","What is photosynthesis?"],["Au is the symbol for this element","What is gold?"],["This scientist won Nobel Prizes in both physics and chemistry","Who is Marie Curie?"]]],
+["World history",[["The Great Pyramid at Giza was built in this ancient civilization","What is Egypt?"],["This barrier dividing a German city fell in 1989","What is the Berlin Wall?"],["This French leader met his final defeat at Waterloo in 1815","Who is Napoleon?"],["King John sealed this document at Runnymede in 1215","What is the Magna Carta?"],["Constantinople fell to this empire in 1453","What is the Ottoman Empire?"]]],
+["Sports",[["A soccer team starts a match with this many players on the field","What is 11?"],["It's the number of rings on the Olympic flag","What is five?"],["This grand slam tennis tournament is played on grass","What is Wimbledon?"],["In bowling, this is three strikes in a row","What is a turkey?"],["The yellow jersey is worn by the overall leader of this race","What is the Tour de France?"]]],
+["Music makers",[["John, Paul, George and Ringo made up this band","Who are the Beatles?"],["A standard piano has this many keys","What is 88?"],["\"Bohemian Rhapsody\" was a 1975 hit for this British band","Who is Queen?"],["He kept composing after losing his hearing, including his Ninth Symphony","Who is Beethoven?"],["Vivaldi wrote this famous set of violin concertos about the year","What is The Four Seasons?"]]],
+["Word origins",[["From Japanese for \"empty orchestra\", it's a singing pastime","What is karaoke?"],["This word for a young school group comes from German for \"children's garden\"","What is kindergarten?"],["From Greek for \"terrible lizard\", it's an extinct reptile","What is a dinosaur?"],["The name of this big African river animal comes from Greek for \"river horse\"","What is a hippopotamus?"],["This word for a salaried worker's pay is linked to the Latin for salt","What is salary?"]]],
+["Rivers and lakes",[["The Grand Canyon was carved by this river","What is the Colorado River?"],["London stands on this river","What is the Thames?"],["This South American river carries more water than any other","What is the Amazon?"],["Africa's largest lake by area, it's named for a British queen","What is Lake Victoria?"],["This Siberian lake is the deepest in the world","What is Lake Baikal?"]]],
+["Art gallery",[["Leonardo da Vinci painted this woman with a mysterious smile","Who is the Mona Lisa?"],["He painted The Starry Night in 1889","Who is Vincent van Gogh?"],["This Mexican painter is known for her many self-portraits","Who is Frida Kahlo?"],["Michelangelo painted the ceiling of this Vatican chapel","What is the Sistine Chapel?"],["Picasso's 1937 painting named for this Basque town protests its bombing","What is Guernica?"]]],
+["Myths and legends",[["King of the Greek gods, he hurls thunderbolts","Who is Zeus?"],["This Norse god wields the hammer Mjölnir","Who is Thor?"],["Anyone who met this Gorgon's gaze turned to stone","Who is Medusa?"],["King Arthur's sword, given to him by the Lady of the Lake in some tales","What is Excalibur?"],["This Egyptian god with a jackal's head watched over mummification","Who is Anubis?"]]],
+["Video games",[["This plumber in a red cap rescues Princess Peach","Who is Mario?"],["Falling blocks form lines in this puzzle game created by Alexey Pajitnov","What is Tetris?"],["Creepers explode in this block-building game","What is Minecraft?"],["Link is the hero of this Nintendo series, though it's named for the princess","What is The Legend of Zelda?"],["Blinky, Pinky, Inky and Clyde are the ghosts in this arcade game","What is Pac-Man?"]]],
+["The human body",[["This organ pumps blood around the body","What is the heart?"],["An adult human usually has this many teeth, counting wisdom teeth","What is 32?"],["It's the largest organ of the human body","What is the skin?"],["The smallest bones in the body are found in this organ","What is the ear?"],["This organ makes insulin","What is the pancreas?"]]],
+["Inventors",[["In 1876 he received a US patent for the telephone","Who is Alexander Graham Bell?"],["These brothers flew at Kitty Hawk in 1903","Who are the Wright brothers?"],["He brought movable-type printing to Europe around 1450","Who is Johannes Gutenberg?"],["This Swede invented dynamite and left money for a set of prizes","Who is Alfred Nobel?"],["In 1989 he proposed the World Wide Web while at CERN","Who is Tim Berners-Lee?"]]],
+["Languages",[["It's the main language of Brazil","What is Portuguese?"],["Hangul is the alphabet of this language","What is Korean?"],["\"Danke schön\" means \"thank you very much\" in this language","What is German?"],["Swahili speakers say this phrase, made famous by The Lion King, for \"no worries\"","What is hakuna matata?"],["L. L. Zamenhof created this international language in 1887","What is Esperanto?"]]],
+["By the numbers",[["It's the number of sides on a hexagon","What is six?"],["A full circle has this many degrees","What is 360?"],["It's the only even prime number","What is two?"],["In Roman numerals, it's the value of the letter D","What is 500?"],["It's the square root of 169","What is 13?"]]],
+["Weather report",[["This instrument measures temperature","What is a thermometer?"],["It's the sound made by the rapid heating of air around lightning","What is thunder?"],["This calm area sits at the center of a hurricane","What is the eye?"],["Tornado strength is rated on a scale named for this scientist, enhanced in 2007","Who is Ted Fujita?"],["From Latin for \"curl\", these are thin, wispy, high clouds","What are cirrus clouds?"]]],
+["TV time",[["Homer, Marge, Bart, Lisa and Maggie are this family","Who are the Simpsons?"],["SpongeBob lives in one of these fruits under the sea","What is a pineapple?"],["Central Perk is the coffee shop in this sitcom","What is Friends?"],["Walter White teaches chemistry before turning to crime in this series","What is Breaking Bad?"],["In this British series, a time traveler gets around in a police box","What is Doctor Who?"]]],
+["Island hopping",[["Honolulu is the capital of this island state","What is Hawaii?"],["Reykjavík is the capital of this island nation","What is Iceland?"],["Not counting Australia, a continent, it's the world's largest island","What is Greenland?"],["Most of the world's wild lemur species live only in this African island nation","What is Madagascar?"],["Darwin studied finches and giant tortoises on these islands of Ecuador","What are the Galápagos?"]]],
+["Shakespeare",[["These young lovers from feuding families meet in Verona","Who are Romeo and Juliet?"],["\"To be, or not to be\" is spoken by this Danish prince","Who is Hamlet?"],["\"Et tu, Brute?\" is said by this title character","Who is Julius Caesar?"],["This king divides his realm among his daughters, with tragic results","Who is King Lear?"],["The magician Prospero is stranded on an island in this play","What is The Tempest?"]]],
+["Double letters",[["This striped insect makes honey","What is a bee?"],["It's inflated for parties, or carries a basket of passengers aloft","What is a balloon?"],["This US state with four S's has Jackson as its capital","What is Mississippi?"],["This financial record-keeper has three double letters in a row","What is a bookkeeper?"],["This country's capital is Rabat","What is Morocco?"]]]
+];
+const FINALS=[
+["Geography","Of the 50 US states, this is the only one whose name has just one syllable","What is Maine?"],
+["The elements","It's the only letter that doesn't appear in any element symbol on the periodic table","What is J?"],
+["Landmarks","Built for the 1889 World's Fair, it was meant to stand for only 20 years","What is the Eiffel Tower?"],
+["Countries","They're the only two countries in South America with no coastline","What are Bolivia and Paraguay?"],
+["Playwrights","This writer's works include a play sometimes called \"the Scottish play\"","Who is William Shakespeare?"],
+["Explorers","His expedition was the first to sail around the world, but he died on the way, in 1521","Who is Ferdinand Magellan?"]];
+// Family night: [name, Game 1 clues, Game 2 clues, Game 3 clues]. The first six are round one.
+const FAM=[
+["The 50 states",
+[["Nicknamed \"The First State\", it was the first to ratify the Constitution","What is Delaware?"],["You can type this state's name using only the middle letter row of a keyboard","What is Alaska?"],["It's the only state whose flag has a different picture on each side","What is Oregon?"],["Tennessee and this state each touch eight others, more than any other state","What is Missouri?"],["It's the only state with a single-house legislature","What is Nebraska?"]],
+[["It's the smallest state by area","What is Rhode Island?"],["Mount Rushmore is in this state","What is South Dakota?"],["It was an independent republic from 1836 until it joined the US","What is Texas?"],["It's the only state whose flag isn't a rectangle","What is Ohio?"],["It became the 48th state on Valentine's Day 1912","What is Arizona?"]],
+[["Las Vegas is its biggest city, but Carson City is its capital","What is Nevada?"],["The Great Lakes split this state into an Upper and a Lower Peninsula","What is Michigan?"],["With fewer people than any other state, it gave women the vote in 1869, while still a territory","What is Wyoming?"],["It broke away from its neighbor during the Civil War and became a state in 1863","What is West Virginia?"],["The Mississippi River is generally said to begin at Lake Itasca in this state","What is Minnesota?"]]],
+["Space",
+[["This planet is famous for its wide, bright rings","What is Saturn?"],["Our solar system is in this galaxy","What is the Milky Way?"],["The Great Red Spot is a giant storm on this planet","What is Jupiter?"],["In 1957 the Soviet Union launched this, the first artificial satellite","What is Sputnik?"],["In 1983 she became the first American woman in space","Who is Sally Ride?"]],
+[["It was reclassified as a dwarf planet in 2006","What is Pluto?"],["Its gravity is so strong that not even light can escape","What is a black hole?"],["In 1961 this Soviet cosmonaut became the first person in space","Who is Yuri Gagarin?"],["This famous comet is due back in our skies in 2061","What is Halley's Comet?"],["Tipped over by about 98 degrees, this planet spins on its side","What is Uranus?"]],
+[["It's the closest planet to the Sun","What is Mercury?"],["Crews have lived on this orbiting lab without a break since November 2000","What is the International Space Station?"],["In 1962 he became the first American to orbit Earth","Who is John Glenn?"],["Launched on Christmas Day 2021, this space telescope has a gold-coated mirror","What is the James Webb Space Telescope?"],["After the Sun, it's the nearest star to Earth","What is Proxima Centauri?"]]],
+["Weird but true",
+[["Wombats are known for leaving droppings in this shape","What is a cube?"],["To a botanist, a strawberry isn't a true berry, but this yellow fruit is","What is a banana?"],["This mythical creature is the national animal of Scotland","What is the unicorn?"],["In 1932 Australian soldiers with machine guns failed to defeat these big birds","What are emus?"],["One full spin of this planet takes longer than its trip around the Sun","What is Venus?"]],
+[["A group of these pink birds is called a flamboyance","What are flamingos?"],["Low in water and naturally acidic, this sweet food can keep for thousands of years","What is honey?"],["In 1919 a burst tank sent a deadly wave of this syrup through Boston","What is molasses?"],["The shortest war on record, in 1896, was under an hour: Britain against this African island state","What is Zanzibar?"],["It's the only country whose flag has a different emblem on each side","What is Paraguay?"]],
+[["This slow animal climbs down from its tree about once a week to poop","What is a sloth?"],["Swiss rules say these small, squeaky pets must be kept with company, never alone","What are guinea pigs?"],["Some of the ashes of the man who designed this snack's tube-shaped can were buried in one","What are Pringles?"],["In 1518 hundreds of people in Strasbourg reportedly couldn't stop doing this","What is dancing?"],["Long before Mario, Nintendo started in 1889 by making these","What are playing cards?"]]],
+["Ocean creatures",
+[["In this small fish that swims upright, the male carries the babies","What is a seahorse?"],["Also called the killer whale, it's actually the largest dolphin","What is an orca?"],["It's the biggest fish in the sea","What is the whale shark?"],["The spiral tusk of this Arctic whale is really a long tooth","What is a narwhal?"],["This colorful crustacean punches so fast that the water in front of its claw boils","What is a mantis shrimp?"]],
+[["Most of these spiny sea animals have five arms, and many can regrow a lost one","What is a starfish (sea star)?"],["Clownfish live among the stinging tentacles of this animal","What is a sea anemone?"],["In the deep sea, the female of this fish dangles a glowing lure","What is an anglerfish?"],["The largest toothed whale, it dives deep to hunt giant squid","What is a sperm whale?"],["This cold-water shark can live more than 250 years, longer than any other vertebrate","What is the Greenland shark?"]],
+[["This furry sea mammal floats on its back and cracks shellfish open with rocks","What is a sea otter?"],["This slow, plant-eating mammal is nicknamed the sea cow","What is a manatee?"],["The largest of all turtles, it has a leathery back instead of a hard shell","What is the leatherback?"],["It looks like a jellyfish, but it's really a colony, and it shares its name with a warship","What is the Portuguese man o' war?"],["Scientists thought this fish died out with the dinosaurs until one was caught off South Africa in 1938","What is a coelacanth?"]]],
+["Famous movie quotes",
+[["\"May the Force be with you\"","What is Star Wars?"],["\"You can't handle the truth!\"","What is A Few Good Men?"],["\"Nobody puts Baby in a corner\"","What is Dirty Dancing?"],["\"I'll have what she's having\"","What is When Harry Met Sally...?"],["\"We'll always have Paris\"","What is Casablanca?"]],
+[["\"I'll be back,\" said in 1984 by a robot assassin","What is The Terminator?"],["\"You're gonna need a bigger boat\"","What is Jaws?"],["\"Here's Johnny!\"","What is The Shining?"],["\"You had me at 'hello'\"","What is Jerry Maguire?"],["\"What we've got here is failure to communicate\"","What is Cool Hand Luke?"]],
+[["\"There's no place like home\"","What is The Wizard of Oz?"],["\"Houston, we have a problem\"","What is Apollo 13?"],["\"I see dead people\"","What is The Sixth Sense?"],["\"Say 'hello' to my little friend!\"","What is Scarface?"],["\"I love the smell of napalm in the morning\"","What is Apocalypse Now?"]]],
+["80s and 90s throwbacks",
+[["This twisting puzzle cube with six colors was a 1980s craze","What is the Rubik's Cube?"],["\"You've got mail!\" greeted users of this internet service","What is AOL (America Online)?"],["This egg-shaped digital pet from Japan needed constant feeding","What is a Tamagotchi?"],["In 1981 this Buggles song was the first video played on MTV","What is \"Video Killed the Radio Star\"?"],["This IBM computer beat world chess champion Garry Kasparov in a 1997 match","What is Deep Blue?"]],
+[["In 1989 this Nintendo handheld came to the US with Tetris in the box","What is the Game Boy?"],["Sony's portable cassette player went by this name","What is the Walkman?"],["Los del Río had the whole world doing this dance in 1996","What is the Macarena?"],["Fans hated this 1985 change to a soft drink, and the original was back within three months","What is New Coke?"],["Born in 1996, this sheep was the first mammal cloned from an adult cell","Who is Dolly?"]],
+[["People hoarded these small Ty plush toys, hoping they'd be worth a fortune","What are Beanie Babies?"],["Friday night meant renting a tape from this blue and yellow video chain","What is Blockbuster?"],["Shoppers fought over these \"adoptable\" dolls in 1983","What are Cabbage Patch Kids?"],["Michael Jackson and Lionel Richie wrote this 1985 all-star charity song","What is \"We Are the World\"?"],["The shuttle Discovery carried this telescope into orbit in 1990","What is Hubble?"]]],
+["Famous landmarks",
+[["A gift from France, she was dedicated in New York Harbor in 1886","What is the Statue of Liberty?"],["Shah Jahan built this white marble tomb in memory of his wife","What is the Taj Mahal?"],["This Inca citadel sits about 8,000 feet up in the Andes of Peru","What is Machu Picchu?"],["Carved into rose-colored rock, this city in Jordan appears in Indiana Jones and the Last Crusade","What is Petra?"],["Construction on this Barcelona church, Gaudí's masterpiece, began in 1882","What is the Sagrada Família?"]],
+[["Gladiators once fought in this arena in Rome","What is the Colosseum?"],["It's the nickname of the great bell, and the clock tower, at Britain's Parliament","What is Big Ben?"],["Opened in 1937, this bridge is painted a color called international orange","What is the Golden Gate Bridge?"],["At 2,717 feet, this Dubai tower is the tallest building in the world","What is the Burj Khalifa?"],["This temple appears on the flag of Cambodia","What is Angkor Wat?"]],
+[["This ancient ring of standing stones is on Salisbury Plain in England","What is Stonehenge?"],["This giant statue spreads its arms over Rio de Janeiro","What is Christ the Redeemer?"],["Danish architect Jørn Utzon designed this harborside building with roofs like sails","What is the Sydney Opera House?"],["It's 630 feet tall, 630 feet wide, and stands in St. Louis","What is the Gateway Arch?"],["This palace and fortress in Granada, Spain, was begun in 1238 by the city's Muslim rulers","What is the Alhambra?"]]],
+["US presidents",
+[["He's the only president elected more than twice","Who is Franklin D. Roosevelt?"],["He's the only president to resign","Who is Richard Nixon?"],["He became the youngest president ever, at age 42","Who is Theodore Roosevelt?"],["He was the first president to serve two terms that weren't back to back","Who is Grover Cleveland?"],["He's the only president who never married","Who is James Buchanan?"]],
+[["He gave the Gettysburg Address","Who is Abraham Lincoln?"],["He was a Hollywood actor before he was governor of California","Who is Ronald Reagan?"],["He's the only president who also served as Chief Justice","Who is William Howard Taft?"],["He became vice president, then president, without being elected to either job","Who is Gerald Ford?"],["He had the shortest presidency, dying about a month after taking office in 1841","Who is William Henry Harrison?"]],
+[["He's the only president who never lived in the White House","Who is George Washington?"],["He was the main author of the Declaration of Independence","Who is Thomas Jefferson?"],["This peanut farmer from Plains, Georgia, lived to be 100","Who is Jimmy Carter?"],["Before he was president, he commanded the Allied forces on D-Day","Who is Dwight D. Eisenhower?"],["His middle initial, S, didn't stand for any one name","Who is Harry S. Truman?"]]],
+["Everyday science",
+[["Bread dough rises because of gas made by this tiny living fungus","What is yeast?"],["Cutting this vegetable releases a gas that makes your eyes water","What is an onion?"],["This liquid metal was used in old glass thermometers","What is mercury?"],["This compound makes chili peppers hot","What is capsaicin?"],["It's the word for the earthy smell of rain after a dry spell","What is petrichor?"]],
+[["It makes up about 21 percent of the air, and we can't live without it","What is oxygen?"],["This gas makes party balloons float and voices squeaky","What is helium?"],["Diamonds and pencil lead are both made of this element","What is carbon?"],["Leaves change color in the fall as they lose this green pigment","What is chlorophyll?"],["The nonstick coating PTFE is better known by this brand name","What is Teflon?"]],
+[["Rust forms when this metal reacts with water and oxygen","What is iron?"],["It's the gas in the bubbles of a soda","What is carbon dioxide?"],["Your skin makes this vitamin when sunlight hits it","What is vitamin D?"],["The glowing wire in an old-style light bulb is made of this metal","What is tungsten?"],["It's the name for the lowest temperature possible, about −460 degrees Fahrenheit","What is absolute zero?"]]],
+["Finish the lyric",
+[["Journey: \"Don't stop ____\"","What is \"believin'\"?"],["Whitney Houston: \"And I will always ____\"","What is \"love you\"?"],["TLC: \"Don't go chasing ____\"","What is \"waterfalls\"?"],["Toto: \"I bless the rains ____\"","What is \"down in Africa\"?"],["The Killers: \"Coming out of my ____\"","What is \"cage\"?"]],
+[["Queen: \"We will, we will ____\"","What is \"rock you\"?"],["ABBA: \"You can dance, you can ____\"","What is \"jive\"?"],["Neil Diamond: \"Good times never seemed ____\"","What is \"so good\"?"],["Eagles: \"Welcome to the ____\"","What is \"Hotel California\"?"],["Semisonic: \"Every new beginning comes from some other ____\"","What is \"beginning's end\"?"]],
+[["Village People: \"It's fun to stay at the ____\"","What is \"Y.M.C.A.\"?"],["Cyndi Lauper: \"Girls just want to ____\"","What is \"have fun\"?"],["Dolly Parton: \"Workin' 9 to 5, what a way to ____\"","What is \"make a livin'\"?"],["Outkast: \"Shake it like a ____\"","What is \"Polaroid picture\"?"],["Backstreet Boys: \"Ain't nothin' but a ____\"","What is \"heartache\"?"]]],
+["Before and after",
+[["Hogwarts' most famous student + the spinning tool for making clay bowls","What is Harry Potter's wheel?"],["The band behind Rumours + a cheesy pasta dish","What is Fleetwood Mac and cheese?"],["The 16th president + a classic wooden building toy","What are Abraham Lincoln Logs?"],["The King of Pop + the state whose capital shares his last name","What is Michael Jackson, Mississippi?"],["Elton John's 1973 album + the bird Wile E. Coyote never catches","What is Goodbye Yellow Brick Road Runner?"]],
+[["A swinging Bobby Helms Christmas hit + the music Elvis was king of","What is Jingle Bell Rock and Roll?"],["A classic sandwich filling + a stinging sea creature","What is peanut butter and jellyfish?"],["The \"Man in Black\" + the machine that holds a store's money","What is Johnny Cash register?"],["The star of Top Gun + the feature that keeps your car at one speed","What is Tom Cruise control?"],["The star of Footloose + a crunchy salad topping","What are Kevin Bacon bits?"]],
+[["The home of the Whopper + the giant ape who climbed the Empire State Building","What is Burger King Kong?"],["A Thanksgiving dessert + a round graph cut into slices","What is a pumpkin pie chart?"],["The Godfather of Soul + a baking ingredient made with molasses","What is James Brown sugar?"],["The singer of \"Superstition\" + an Amazon superhero","Who is Stevie Wonder Woman?"],["The singer of \"Sweet Caroline\" + a sparkly engagement gift","What is a Neil Diamond ring?"]]],
+["Name that slogan",
+[["\"Just do it\"","What is Nike?"],["\"Think different\"","What is Apple?"],["\"The quicker picker-upper\"","What is Bounty?"],["\"Obey your thirst\"","What is Sprite?"],["\"A diamond is forever\"","What is De Beers?"]],
+[["\"I'm lovin' it\"","What is McDonald's?"],["\"Taste the rainbow\"","What is Skittles?"],["\"What's in your wallet?\"","What is Capital One?"],["\"Let's go places\"","What is Toyota?"],["\"Good to the last drop\"","What is Maxwell House?"]],
+[["\"It's finger lickin' good\"","What is KFC?"],["\"Eat fresh\"","What is Subway?"],["\"Can you hear me now?\"","What is Verizon?"],["\"Because you're worth it\"","What is L'Oréal?"],["\"The best a man can get\"","What is Gillette?"]]]
+];
+const FAMFIN=[
+["Oscar winners","Ben-Hur and Titanic each won 11 Oscars. This 2003 film is the only other one to win that many","What is The Lord of the Rings: The Return of the King?"],
+["US money","Two men on the front of today's US bills were never president: Benjamin Franklin and him","Who is Alexander Hamilton?"],
+["World countries","It's the only country whose name in English starts with the letter O","What is Oman?"]];
+// The mixed trivia deck is CATS 0-23 and FINALS 0-5. Family games are added after it, so saved games keep working.
+const MIX=CATS.length,MIXFIN=FINALS.length;
+[0,1,2].forEach(g=>{FAM.forEach(f=>CATS.push([f[0],f[g+1]]));FINALS.push(FAMFIN[g])});
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),
+ money=n=>(n<0?'−$':'$')+Math.abs(n).toLocaleString('en-US'),
+ mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const KEY='jeopardy-v1';let S,hist=[],tick;
+const deal=(players,game=0,o={})=>{
+ let seen=o.seen||[],finSeen=o.finSeen||[],cats,final;const played=o.played||[];
+ if(game<3){const at=MIX+game*12,six=n=>mix([0,1,2,3,4,5]).map(i=>at+n+i);cats=[...six(0),...six(6)];final=MIXFIN+game}
+ else{let fresh=mix([...Array(MIX).keys()]).filter(i=>!seen.includes(i));
+ if(fresh.length<12){fresh=[...fresh,...mix(seen.filter(i=>!fresh.includes(i)))];seen=[]}
+ cats=fresh.slice(0,12);
+ let fs=mix([...Array(MIXFIN).keys()]).filter(i=>!finSeen.includes(i));if(!fs.length){fs=mix([...Array(MIXFIN).keys()]);finSeen=[]}
+ final=fs[0];seen=[...seen,...cats];finSeen=[...finSeen,final]}
+ const spot=()=>(Math.random()*6|0)+'-'+(1+(Math.random()*4|0));
+ const a=spot();let b=spot();while(b[0]===a[0])b=spot();
+ return{phase:'board',round:1,game,played,cats,final,dd:[[spot()],[a,b]],used:[],players,pick:0,timer:S?S.timer:20,cur:null,fin:null,seen,finSeen}};
+const GN=['Game 1','Game 2','Game 3','Mixed trivia'];
+const picks=()=>GN.map((n,i)=>`<button data-g="${i}" aria-pressed="${S.game===i}">${n}${(S.played||[]).includes(i)&&i<3?' (played)':''}</button>`).join('');
+const nextGame=()=>{const i=[0,1,2].find(i=>!(S.played||[]).includes(i));return i??3};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,hist}))}catch{}};
+const act=f=>{hist.push(JSON.stringify(S));hist=hist.slice(-40);f();draw(true);save()};
+const val=r=>(r+1)*200*S.round, clue=()=>CATS[S.cats[(S.round-1)*6+S.cur.c]];
+const maxBet=()=>Math.max(S.players[S.cur.who].score,1000*S.round);
+const rname=()=>S.phase==='over'?'Final scores':S.phase.startsWith('fin')?'Final Jeopardy!':S.round===2?'Double Jeopardy!':'Jeopardy!';
+const names=a=>a.map(p=>p.name).join(' and ');
+const toBoard=()=>{S.cur=null;S.phase=S.used.length===30?'break':'board'};
+const nextRound=()=>{S.cur=null;
+ if(S.round===1){S.round=2;S.used=[];S.phase='board';let m=0;S.players.forEach((p,i)=>{if(p.score<S.players[m].score)m=i});S.pick=m}
+ else{const q=S.players.map((p,i)=>i).filter(i=>S.players[i].score>0);S.fin={q,w:{},m:{},i:0};S.phase=q.length?'finbet':'over'}};
+const timerHtml=()=>S.timer?'<div class="time"><i id="tb"></i></div><p id="tl"></p>':'';
+const views={
+board:()=>'<div class="board">'+[0,1,2,3,4,5].map(c=>{const n=CATS[S.cats[(S.round-1)*6+c]][0];return`<div class="cat"><h2>${n}</h2>${[0,1,2,3,4].map(r=>S.used.includes(c+'-'+r)?`<button disabled aria-label="${n}, played"></button>`:`<button data-c="${c}" data-r="${r}" aria-label="${n} for $${val(r)}">$${val(r)}</button>`).join('')}</div>`}).join('')+'</div>',
+break:()=>`<div class="panel"><h2 class="big">${S.round===1?'Double Jeopardy!':'Final Jeopardy!'}</h2><p>${S.round===1?'New categories, doubled values and two Daily Doubles. The player in last place picks first.':'One clue left. Everyone with money can wager.'}</p><button class="go" data-a="next">${S.round===1?'Start round two':'Go to the final'}</button></div>`,
+wager:()=>`<div class="panel"><h2 class="big">Daily Double</h2><p class="meta">${clue()[0]}</p><p>${esc(S.players[S.cur.who].name)}, wager $5 to ${money(maxBet())} before you see the clue.</p><div class="row"><label for="bet">Wager</label><input id="bet" type="number" inputmode="numeric" min="5" max="${maxBet()}" value="${Math.min(val(S.cur.r),maxBet())}" style="width:150px"><button data-a="allin">Bet it all</button><button class="go" data-a="bet">Show the clue</button></div><p id="err" role="alert"></p></div>`,
+clue:()=>{const q=clue()[1][S.cur.r],w=S.players[S.cur.who];
+ return`<div class="panel"><p class="meta">${clue()[0]} for ${money(S.cur.v)}</p><p class="clue">${q[0]}</p>${S.cur.shown?`<p class="ans">${q[1]}</p><div class="row">${w?`<button class="go" data-a="right">Right, +${money(S.cur.v)}</button><button class="no" data-a="wrong">Wrong, −${money(S.cur.v)}</button>`:''}${S.cur.dd?'':'<button data-a="pass">No one got it</button>'}</div>`:timerHtml()+`<button class="go" data-a="show">Show the answer</button>`}</div>`},
+finbet:()=>{const p=S.players[S.fin.q[S.fin.i]];return`<div class="panel"><p class="meta">The category is</p><h2 class="big">${FINALS[S.final][0]}</h2><p>Pass the screen to ${esc(p.name)}. Everyone else, look away! Wager up to ${money(p.score)}.</p><div class="row"><label for="bet">Wager</label><input id="bet" type="number" inputmode="numeric" min="0" max="${p.score}" style="width:150px"><button class="go" data-a="finbet">Lock it in</button></div><p id="err" role="alert"></p></div>`},
+finclue:()=>`<div class="panel"><p class="meta">${FINALS[S.final][0]}</p><p class="clue">${FINALS[S.final][1]}</p><p>Write your answers down.</p>${timerHtml()}<button class="go" data-a="finshow">Show the answer</button></div>`,
+finjudge:()=>`<div class="panel"><p class="clue">${FINALS[S.final][1]}</p><p class="ans">${FINALS[S.final][2]}</p><div class="judge">${S.fin.q.map(i=>`<div><span><b>${esc(S.players[i].name)}</b> wagered ${money(S.fin.w[i])}</span><button class="go" data-j="${i}" data-v="1" aria-pressed="${S.fin.m[i]===1}" ${S.fin.m[i]===1?'':'style="color:#fff"'}>Right</button><button class="no" data-j="${i}" data-v="-1" aria-pressed="${S.fin.m[i]===-1}">Wrong</button></div>`).join('')}</div><button class="go" data-a="finish" ${S.fin.q.every(i=>S.fin.m[i])?'':'disabled'}>See who won</button></div>`,
+over:()=>{const top=Math.max(...S.players.map(p=>p.score)),w=S.players.filter(p=>p.score===top);return`<div class="panel"><h2 class="big">${S.players.length===1?money(top):esc(names(w))+(w.length>1?' tie!':' wins!')}</h2><p>${S.players.length===1?'That is your final score.':'Finishing with '+money(top)+'.'}${S.fin&&!S.fin.q.length?' No one had money left to wager, so there was no final clue.':''}</p><div class="row"><button class="go" data-g="${nextGame()}">${nextGame()<3?'Start '+GN[nextGame()]:'Play mixed trivia'}</button><button data-a="games">Choose a game</button></div></div>`}};
+const hint=()=>{const c=S.cur,p=S.players;
+ if(S.phase==='board')return (GN[S.game]?GN[S.game]+': ':'')+(p.length===1?'pick a clue.':esc(p[S.pick].name)+' picks a clue.');
+ if(S.phase==='clue')return c.dd?'Only '+esc(p[c.who].name)+' answers this one.':c.who!=null?esc(p[c.who].name)+' is answering.':c.shown?'Someone had it? Tap their podium.':'Know it? Tap your podium to buzz in.';
+ return ''};
+const draw=focus=>{clearInterval(tick);
+ $('title').textContent=rname();$('screen').innerHTML=views[S.phase]();$('hint').innerHTML=hint();
+ const on=S.phase==='board'?S.pick:S.cur?S.cur.who:S.phase==='finbet'?S.fin.q[S.fin.i]:-1;
+ const live=S.phase==='board'||S.phase==='clue'&&!S.cur.dd;
+ $('pods').innerHTML=S.players.map((p,i)=>`<button class="pod ${i===on?'on':''}" data-p="${i}" ${live?'':'disabled style="opacity:1"'} aria-label="${esc(p.name)}, ${money(p.score)}"><span class="sc ${p.score<0?'neg':''}">${money(p.score)}</span><span class="nm">${esc(p.name)}</span></button>`).join('')+(S.phase==='board'&&S.players.length<6?'<button id="add">Add player</button>':'');
+ const clean=!S.used.length&&S.round===1&&S.players.every(p=>!p.score);
+ $('foot').innerHTML=S.phase==='board'?(clean?picks():`<button data-a="next">Skip to ${S.round===1?'Double':'Final'} Jeopardy</button><button data-a="games">Choose a game</button>`):'';
+ $('undo').disabled=!hist.length;$('timer').value=S.timer;
+ if(S.phase==='clue'&&!S.cur.shown||S.phase==='finclue')run();
+ if(focus){const f=$('bet')||$('screen').querySelector('.clue');if(f){if(f.id!=='bet')f.tabIndex=-1;f.focus({preventScroll:true})}
+  if(S.phase!=='board'&&$('screen').getBoundingClientRect().top<0)scrollTo(0,0)}};
+const run=()=>{if(!S.timer)return;const t0=(S.cur||S.fin).t,len=S.timer*1000,go=()=>{const left=Math.max(0,len-(Date.now()-t0));
+ $('tb').style.width=left/len*100+'%';$('tl').textContent=left?Math.ceil(left/1000)+' seconds':"Time's up!";if(!left)clearInterval(tick)};
+ tick=setInterval(go,200);go()};
+const bet=(min,max)=>{const s=$('bet').value.trim(),n=Number(s);if(s===''||!Number.isInteger(n)||n<min||n>max){$('err').textContent=`Enter a whole number from ${money(min)} to ${money(max)}.`;return null}return n};
+const A={
+ next:()=>act(nextRound),
+ games:()=>{$('glist').innerHTML=picks();$('games').showModal()},
+ allin:()=>{$('bet').value=maxBet()},
+ bet:()=>{const n=bet(5,maxBet());if(n!=null)act(()=>{S.cur.v=n;S.phase='clue';S.cur.t=Date.now()})},
+ show:()=>act(()=>{S.cur.shown=true}),
+ right:()=>act(()=>{S.players[S.cur.who].score+=S.cur.v;S.pick=S.cur.who;toBoard()}),
+ wrong:()=>act(()=>{S.players[S.cur.who].score-=S.cur.v;toBoard()}),
+ pass:()=>act(toBoard),
+ finbet:()=>{const i=S.fin.q[S.fin.i],n=bet(0,S.players[i].score);if(n!=null)act(()=>{S.fin.w[i]=n;if(++S.fin.i===S.fin.q.length){S.phase='finclue';S.fin.t=Date.now()}})},
+ finshow:()=>act(()=>{S.phase='finjudge'}),
+ finish:()=>act(()=>{S.fin.q.forEach(i=>{S.players[i].score+=S.fin.m[i]*S.fin.w[i]});S.phase='over'})};
+const buzz=i=>{if(S.phase==='clue'&&!S.cur.dd&&S.players[i]&&(S.cur.who==null||S.cur.shown||S.cur.who===i))act(()=>{S.cur.who=S.cur.who===i&&S.players.length>1?null:i})};
+let ed=0;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ if(d.a)A[d.a]();
+ else if(d.g){if($('games').open)$('games').close();act(()=>{const pick=S.phase==='over'?0:S.pick;S=deal(S.players.map(p=>({name:p.name,score:0})),+d.g,S);S.pick=pick})}
+ else if(d.c)act(()=>{const c=+d.c,r=+d.r,k=c+'-'+r,dd=S.dd[S.round-1].includes(k);S.used.push(k);if(S.game!=null&&!(S.played||[]).includes(S.game))S.played=[...(S.played||[]),S.game];S.cur={c,r,dd,v:val(r),who:dd?S.pick:S.players.length===1?0:null,shown:false,t:Date.now()};S.phase=dd?'wager':'clue'});
+ else if(d.j)act(()=>{S.fin.m[d.j]=+d.v});
+ else if(d.p){const i=+d.p;if(S.phase==='clue')buzz(i);else{ed=i;$('ename').value=S.players[i].name;$('escore').value=S.players[i].score;$('edel').hidden=S.players.length<2;$('epick').hidden=S.players.length<2||S.pick===i;$('edit').showModal();$('ename').select()}}
+ else if(b.id==='add')act(()=>{let n=1;while(S.players.some(p=>p.name==='Player '+n))n++;S.players.push({name:'Player '+n,score:0})})});
+const commit=pick=>{const n=$('ename').value.trim()||S.players[ed].name,s=Math.trunc(Number($('escore').value))||0;$('edit').close();act(()=>{S.players[ed]={name:n,score:s};if(pick)S.pick=ed})};
+$('esave').onclick=()=>commit();$('epick').onclick=()=>commit(true);$('ecancel').onclick=()=>$('edit').close();
+$('edel').onclick=()=>{$('edit').close();act(()=>{S.players.splice(ed,1);if(S.pick>ed)S.pick--;S.pick=Math.min(S.pick,S.players.length-1)})};
+$('gclose').onclick=()=>$('games').close();
+$('help').onclick=()=>$('rules').showModal();$('rclose').onclick=()=>$('rules').close();
+$('undo').onclick=()=>{if(!hist.length)return;const t=S.timer;S=JSON.parse(hist.pop());S.timer=t;const x=S.cur||S.fin;if(x)x.t=Date.now();draw(true);save()};
+$('timer').onchange=e=>{S.timer=+e.target.value;const x=S.cur||S.fin;if(x)x.t=Date.now();const v=$('bet')?.value;draw();if($('bet'))$('bet').value=v;save()};
+document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')){if(e.key==='Enter'&&e.target.matches('#edit input')){e.preventDefault();commit()}return}
+ if(e.key==='Enter'&&e.target.id==='bet'){e.preventDefault();A[S.phase==='wager'?'bet':'finbet']()}
+ else if(!e.repeat&&!e.target.matches('input,select')&&/^[1-6]$/.test(e.key))buzz(e.key-1)});
+const start=d=>{let o=d&&d.S?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
+ if(o&&o.S&&views[o.S.phase]){S=o.S;hist=o.hist||[]}else S=deal([1,2,3,4].map(n=>({name:'Player '+n,score:0})));
+ // A game saved before family night: if nobody has played yet, move it to Game 1 with four players.
+ if(S.game==null&&S.phase==='board'&&S.round===1&&!S.used.length&&S.players.every(p=>!p.score)){const p=[...S.players];for(let n=1;p.length<4;n++)if(!p.some(x=>x.name==='Player '+n))p.push({name:'Player '+n,score:0});S=deal(p,0,S);hist=[]}
+ draw()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,hist}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body></html>
