@@ -16,7 +16,7 @@ const P={menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',x:'<path d="M6 6l12 12M18 6L
 const ico=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 const KEY='jeopardy-v2';
 // D is everything we save: the setup choices, which question sets were used and when, finished games, and the game in progress with its undo steps.
-const blank=()=>({view:'home',setup:{people:['',''],len:12,timer:20,picked:[]},used:{},when:{},finUsed:[],log:[],game:null,hist:[]});
+const blank=()=>({view:'home',setup:{people:['',''],len:12,timer:20,picked:[],only:0,pre:null},used:{},when:{},finUsed:[],log:[],game:null,hist:[]});
 let D=blank(),tick,toastT,sure=-1;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}};
 const toast=t=>{$('toast').textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').textContent='',2600)};
@@ -30,23 +30,25 @@ addEventListener('popstate',e=>{document.querySelectorAll('dialog[open]').forEac
 const people=()=>D.setup.people,nameOf=(n,i)=>n.trim()||'Player '+(i+1);
 const fresh=n=>CATS[n].length-(D.used[n]||[]).length;
 const nextSet=n=>{const u=D.used[n]||[];const i=CATS[n].findIndex((_,k)=>!u.includes(k));return i<0?u[0]:i};
-const toggle=n=>{const p=D.setup.picked,i=p.indexOf(n);if(i>=0)p.splice(i,1);else if(p.length>=D.setup.len)return toast(`You have ${D.setup.len}. Tap one to take it off first.`);else p.push(n);save();draw()};
-const fill=()=>{const p=D.setup.picked,rest=mix(NAMES.filter(n=>!p.includes(n))).sort((a,b)=>(fresh(b)>0)-(fresh(a)>0));p.push(...rest.slice(0,D.setup.len-p.length));save();draw()};
-// Prefers categories that still have questions nobody has played.
+// The picker can show everything (0), only categories with unplayed questions (1), or only untouched categories (2).
+const allowed=n=>D.setup.only===2?!done(n):D.setup.only===1?fresh(n)>0:true;
+const toggle=n=>{D.setup.pre=null;const p=D.setup.picked,i=p.indexOf(n);if(i>=0)p.splice(i,1);else if(p.length>=D.setup.len)return toast(`You have ${D.setup.len}. Tap one to take it off first.`);else p.push(n);save();draw()};
+const fill=()=>{const p=D.setup.picked,rest=mix(NAMES.filter(n=>!p.includes(n)&&allowed(n))).sort((a,b)=>(fresh(b)>0)-(fresh(a)>0));p.push(...rest.slice(0,D.setup.len-p.length));save();draw()};
 const total=n=>CATS[n].length,done=n=>total(n)-fresh(n);
 const pips=n=>`<span class="pips" aria-hidden="true">${CATS[n].map((_,i)=>`<i class="${i<done(n)?'on':''}"></i>`).join('')}</span>`;
 const status=n=>!done(n)?'New':fresh(n)?`Played ${done(n)} of ${total(n)}`:'All played';
 const day=t=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'});
-const presetCats=i=>PRESETS[i][2].map((n,k)=>[n,k]).sort((a,b)=>(fresh(b[0])>0)-(fresh(a[0])>0)||a[1]-b[1]).slice(0,D.setup.len).map(x=>x[0]);
-const isPreset=i=>{const p=D.setup.picked,q=presetCats(i);return p.length===q.length&&q.every(n=>p.includes(n))};
+// Prefers categories with unplayed questions. If the picker is limited and the preset runs short, others that fit are added.
+const loadPreset=i=>{const s=D.setup;s.pre=i;s.picked=PRESETS[i][2].filter(allowed).map((n,k)=>[n,k]).sort((a,b)=>(fresh(b[0])>0)-(fresh(a[0])>0)||a[1]-b[1]).slice(0,s.len).map(x=>x[0]);
+ const had=s.picked.length;if(had<s.len){fill();const add=s.picked.length-had;if(add)toast(`Added ${add} other ${add===1?'category':'categories'} to replace ones you've played.`)}else{save();draw()}};
 const repeats=()=>D.setup.picked.filter(n=>!fresh(n));
-const swap=()=>{const p=D.setup.picked,pool=mix(NAMES.filter(n=>fresh(n)&&!p.includes(n)));let left=0;p.forEach((n,i)=>{if(!fresh(n)){if(pool.length)p[i]=pool.pop();else left++}});save();draw();if(left)toast('You have played almost everything, so some will repeat.')};
+const swap=()=>{const p=D.setup.picked,pool=mix(NAMES.filter(n=>fresh(n)&&allowed(n)&&!p.includes(n)));let left=0;D.setup.pre=null;p.forEach((n,i)=>{if(!fresh(n)){if(pool.length)p[i]=pool.pop();else left++}});save();draw();if(left)toast('You have played almost everything, so some will repeat.')};
 const spots=()=>{const spot=()=>(Math.random()*6|0)+'-'+(1+(Math.random()*4|0)),a=spot();let b=spot();while(b[0]===a[0])b=spot();return[[spot()],[a,b]]};
 const begin=()=>{const s=D.setup,cats=mix(s.picked).map(n=>({n,s:nextSet(n)}));
  let f=FINALS.map((_,i)=>i).filter(i=>!D.finUsed.includes(i));if(!f.length)f=[D.finUsed[0]];
  D.game={id:Date.now(),phase:'board',round:1,rounds:s.len/6,cats,final:mix(f)[0],dd:spots(),used:[],pick:0,cur:null,fin:null,
   players:people().map((n,i)=>({name:nameOf(n,i),score:0,c:COLORS[i]}))};
- D.hist=[];s.picked=[];
+ D.hist=[];s.picked=[];s.pre=null;
  try{history.replaceState({v:'play'},'')}catch{}show('play')};
 // A category's set counts as played once any of its clues is opened. A final counts once its clue is shown.
 const mark=({n,s},t=Date.now())=>{D.used[n]=[...(D.used[n]||[]).filter(k=>k!==s),s];D.when[n]=t};
@@ -93,7 +95,7 @@ home:()=>{const S=D.game,vals=[200,400,600,800,1000];return`<main class="home"><
 players:()=>bar("Who's playing?",1)+`<main class="wrap"><p class="sub">Add up to six players. You can change names later.</p>${people().map((n,i)=>`<div class="prow"><span class="av" style="--c:${COLORS[i]}" aria-hidden="true" id="av${i}">${init(nameOf(n,i))}</span><input id="p${i}" data-name="${i}" value="${esc(n)}" placeholder="Player ${i+1}" aria-label="Name of player ${i+1}" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="${i<people().length-1?'next':'done'}">${people().length>1?`<button class="icon" data-rm="${i}" aria-label="Remove ${esc(nameOf(n,i))}">${ico('x')}</button>`:''}</div>`).join('')}${people().length<MAX?'<button class="addp" data-a="addp">+ Add player</button>':'<p class="note">That\'s the most players a game can have.</p>'}
 <h2 class="q">Game length</h2>${seg('len',[[12,'Full game'],[6,'Quick game']])}<p class="note">${D.setup.len===12?'Two rounds with 12 categories, then the final.':'One round with 6 categories, then the final.'}</p>
 <h2 class="q">Time to answer</h2>${seg('timer',[[0,'No limit'],[10,'10 sec'],[20,'20 sec'],[30,'30 sec']])}${busy()?'<p class="note">Starting a new game replaces the one in progress.</p>':''}</main><div class="foot"><div><button class="go big" data-a="tocats">Choose categories</button></div></div>`,
-cats:()=>{const p=D.setup.picked,n=D.setup.len;return bar('Pick your categories',1)+`<main class="wrap wide"><p class="sub">Start with a ready-made mix, then tap any category to swap it. You need ${n}. Dots show the question sets in each category, and filled dots are ones you've played.</p><div class="pre">${PRESETS.map(([t,d],i)=>`<button data-pre="${i}" aria-pressed="${isPreset(i)}">${t}<small>${d}</small></button>`).join('')}</div><div class="quick"><button data-a="fill" ${p.length>=n?'disabled':''}>${p.length?'Fill the rest for me':'Surprise me'}</button><button data-a="clear" ${p.length?'':'disabled'}>Clear all</button></div>${GROUPS.map(([g,cs])=>`<h2 class="q">${g}</h2><div class="cats">${Object.keys(cs).map(c=>{const f=fresh(c);return`<button data-cat="${c}" aria-pressed="${p.includes(c)}">${c}<small>${pips(c)}${status(c)}</small>${ico('check')}</button>`}).join('')}</div>`).join('')}</main><div class="foot">${repeats().length?`<div class="warn"><span>${repeats().length===1?'1 category':repeats().length+' categories'} will repeat old questions</span><button data-a="swap">Swap for new</button></div>`:''}<div><span class="count" aria-live="polite">${p.length} of ${n}</span><button class="go big" data-a="begin" ${p.length===n?'':'disabled'}>Start game</button></div></div>`},
+cats:()=>{const p=D.setup.picked,n=D.setup.len,only=D.setup.only,ok=NAMES.filter(allowed).length;return bar('Pick your categories',1)+`<main class="wrap wide"><p class="sub">Start with a ready-made mix, then tap any category to swap it. You need ${n}. Dots show the question sets in each category, and filled dots are ones you've played.</p><h2 class="q">Which categories?</h2>${seg('only',[[0,'All'],[1,'No repeats'],[2,'Never played']])}<p class="note" role="status">${only?`${ok} of ${NAMES.length} categories. ${only===1?'Every question will be new to you.':'Only categories you have never opened.'}${ok<n?` That isn't enough for this game, which needs ${n}. ${n===12&&ok>=6?'Go back and pick Quick game, or choose ':'Choose '}${only===2?'"No repeats" or ':''}"All".`:''}`:'Includes ones you have already played.'}</p><h2 class="q">Ready-made mixes</h2><div class="pre">${PRESETS.map(([t,d],i)=>`<button data-pre="${i}" aria-pressed="${D.setup.pre===i&&p.length===n}">${t}<small>${d}</small></button>`).join('')}</div><div class="quick"><button data-a="fill" ${p.length>=Math.min(n,ok)?'disabled':''}>${p.length?'Fill the rest for me':'Surprise me'}</button><button data-a="clear" ${p.length?'':'disabled'}>Clear all</button></div>${GROUPS.map(([g,cs])=>[g,Object.keys(cs).filter(allowed)]).filter(g=>g[1].length).map(([g,cs])=>`<h2 class="q">${g}</h2><div class="cats">${cs.map(c=>{const f=fresh(c);return`<button data-cat="${c}" aria-pressed="${p.includes(c)}">${c}<small>${pips(c)}${status(c)}</small>${ico('check')}</button>`}).join('')}</div>`).join('')}</main><div class="foot">${repeats().length?`<div class="warn"><span>${repeats().length===1?'1 category':repeats().length+' categories'} will repeat old questions</span><button data-a="swap">Swap for new</button></div>`:''}<div><span class="count" aria-live="polite">${p.length} of ${n}</span><button class="go big" data-a="begin" ${p.length===n?'':'disabled'}>Start game</button></div></div>`},
 play:()=>{const S=D.game,on=S.phase==='board'?S.pick:S.cur?S.cur.who:S.phase==='finbet'?S.fin.q[S.fin.i]:-1,live=S.phase==='board'||S.phase==='clue'&&!S.cur.dd,n=S.players.length;
  return`<header class="bar"><h1>${rname(S)}</h1><button class="icon" data-a="undo" aria-label="Undo" ${D.hist.length?'':'disabled'}>${ico('undo')}</button><button class="icon" data-a="menu" aria-label="Menu">${ico('menu')}</button></header><main class="stagearea">${G[S.phase](S)}<p class="hint" role="status">${hint(S)}</p>${S.phase==='over'?'':`<div class="pods ${n>4?'many':S.phase==='clue'?'buzz':''}" style="--n:${n};--m:${n>4?3:n}">${S.players.map((p,i)=>`<button class="pod ${i===on?'on':''}" style="--c:${p.c}" data-p="${i}" ${live?'':'disabled'} aria-label="${esc(p.name)}, ${money(p.score)}"><span class="sc ${p.score<0?'neg':''}">${money(p.score)}</span><span class="nm">${esc(p.name)}</span></button>`).join('')}</div>`}</main>`},
 played:()=>{const all=NAMES.length,seen=NAMES.filter(done),sets=NAMES.reduce((a,n)=>a+total(n),0),got=NAMES.reduce((a,n)=>a+done(n),0);return bar("What you've played",1)+`<main class="wrap wide"><div class="stats"><p><b>${seen.length}</b>of ${all} categories tried</p><p><b>${sets-got}</b>of ${sets} question sets still new</p><p><b>${D.log.length}</b>${D.log.length===1?'game':'games'} finished</p></div><p class="sub">Each dot is a set of five questions, and filled dots are played. New games always use sets you haven't played first.</p>
@@ -136,8 +138,8 @@ const A={
  forget:()=>{D.used={};D.when={};D.finUsed=[];D.log=[];save();draw();toast('Cleared. Everything is new again.')},
  wipe:()=>{D=blank();try{localStorage.removeItem('jeopardy-v1')}catch{}show('home');toast('The app is reset')},
  addp:()=>{people().push('');save();draw();$('p'+(people().length-1)).focus()},
- tocats:()=>go('cats'),fill,clear:()=>{D.setup.picked=[];save();draw()},begin,
- again:()=>{D.setup.people=D.game.players.map(p=>/^Player \d$/.test(p.name)?'':p.name);D.setup.len=D.game.rounds*6;D.setup.picked=[];go('cats')},
+ tocats:()=>go('cats'),fill,clear:()=>{D.setup.picked=[];D.setup.pre=null;save();draw()},begin,
+ again:()=>{D.setup.people=D.game.players.map(p=>/^Player \d$/.test(p.name)?'':p.name);D.setup.len=D.game.rounds*6;D.setup.picked=[];D.setup.pre=null;go('cats')},
  undo:()=>{if(!D.hist.length)return;const S=D.game=JSON.parse(D.hist.pop()),x=S.cur||S.fin;if(x)x.t=Date.now();save();draw(true)},
  menu,people:()=>{$('menu').close();sure=-1;sheet()},
  join:()=>{const c=COLORS.find(c=>!D.game.players.some(p=>p.c===c));edit(S=>{let n=1;while(S.players.some(p=>p.name==='Player '+n))n++;S.players.push({name:'Player '+n,score:0,c})});const e=$('e'+(D.game.players.length-1));e.focus();e.select()},
@@ -160,9 +162,9 @@ document.addEventListener('click',e=>{if(e.target.matches('dialog'))return e.tar
  else if(d.new){delete D.used[d.new];delete D.when[d.new];const y=scrollY;save();draw();scrollTo(0,y)}
  else if(d.close)$(d.close).close();
  else if(d.rm){people().splice(+d.rm,1);save();draw()}
- else if(d.set){D.setup[d.set]=+d.v;if(d.set==='len')D.setup.picked=D.setup.picked.slice(0,+d.v);const x=D.game&&(D.game.cur||D.game.fin);if(x&&d.set==='timer')x.t=Date.now();const v=$('bet')?.value;save();draw();if($('bet'))$('bet').value=v;if($('menu').open)menu()}
+ else if(d.set){D.setup[d.set]=+d.v;if(d.set==='len'){D.setup.picked=D.setup.picked.slice(0,+d.v);D.setup.pre=null}if(d.set==='only'){const k=D.setup.picked.filter(allowed);if(k.length<D.setup.picked.length)D.setup.pre=null;D.setup.picked=k}const x=D.game&&(D.game.cur||D.game.fin);if(x&&d.set==='timer')x.t=Date.now();const v=$('bet')?.value;save();draw();if($('bet'))$('bet').value=v;if($('menu').open)menu()}
  else if(d.cat)toggle(d.cat);
- else if(d.pre){D.setup.picked=presetCats(+d.pre);save();draw()}
+ else if(d.pre)loadPreset(+d.pre)
  else if(d.bet){$('bet').value=d.bet;$('err').textContent=''}
  else if(d.c){mark(cat(D.game,+d.c));act(S=>{const c=+d.c,r=+d.r,k=c+'-'+r,dd=S.dd[S.round-1].includes(k);S.used.push(k);S.cur={c,r,dd,v:val(S,r),who:dd?S.pick:S.players.length===1?0:null,shown:false,t:Date.now()};S.phase=dd?'wager':'clue'})}
  else if(d.j)act(S=>{S.fin.m[d.j]=+d.v});
@@ -186,7 +188,7 @@ const fromV1=o=>{const S=o.S,at=i=>i<24?({'Outer space':{n:'Space',s:3},'Science
  D.setup.people=S.players.map(p=>/^Player \d$/.test(p.name)?'':p.name);if([0,10,20,30].includes(S.timer))D.setup.timer=S.timer;
  if(S.phase!=='over'&&(S.used.length||S.round>1)){const {timer,seen:_a,finSeen,played,game,...g}=S;D.game={...g,rounds:2,cats:S.cats.map(at),players:S.players.map((p,i)=>({...p,c:COLORS[i]}))};D.game.cats.forEach(seen);if(!D.finUsed.includes(S.final))D.finUsed.push(S.final)}};
 let o;try{o=JSON.parse(localStorage.getItem(KEY));if(!o){const v1=JSON.parse(localStorage.getItem('jeopardy-v1'));if(v1?.S){fromV1(v1);save()}}}catch(e){console.warn(e)}
-if(o&&V[o.view])D={...blank(),...o};
+if(o&&V[o.view])D={...blank(),...o,setup:{...blank().setup,...o.setup}};
 try{history.replaceState({v:'home'},'');if(D.view!=='home')history.pushState({v:D.view},'')}catch{}
 draw();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
