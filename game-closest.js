@@ -4,7 +4,8 @@ const ITEMS=`How many bones does an adult human have?=206=bones|How many keys ar
 const {ui,go,deal,byScore,draw,save,esc,list,set,toast}=Party,{big}=ui;
 const show=(n,u)=>u==='year'?String(n):n.toLocaleString('en-US',{maximumFractionDigits:2}),who=(g,n)=>g.names.filter((_,i)=>g.ans[i]===n);
 const begin=g=>{g.item=deal('main',ITEMS)[0];g.i=0;g.ans=[];g.bets=g.names.map(()=>null);go('guess')};
-Party.game({
+const say1=x=>x.q,say2=x=>`The answer is ${show(x.a,x.u)}${x.u==='year'?'':' '+x.u}.`;
+Party.game({say:g=>g.phase==='guess'?say1(g.item):g.phase==='reveal'?say2(g.item):'',lines:()=>ITEMS.flatMap(x=>[say1(x),say2(x)]),
 short:'Every answer is a number, so nobody needs to know it. Guess in secret, then bet on whose guess is closest.',
 rules:[['Hear the question.','Read it out loud. The answer is always a number.'],['Guess.','Pass the phone around and type your best guess in secret.'],['Bet.','All the guesses go up on screen. Each player picks the one they think is closest. You can bet on your own.'],['See the answer.','The closest guess wins, whether it\'s too high or too low.']],
 win:'the closest guess gets 2 points, and everyone who bet on it gets 1. The most points at the end wins.',noun:'questions',items:ITEMS,

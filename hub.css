@@ -31,6 +31,7 @@ main>h2:not(.grp){margin:30px 0 12px}.log{display:grid;gap:6px;margin-bottom:22p
 .bad,.log .bad{background:#c93043}.bad:hover{background:#b02638}
 .prow{display:flex;gap:10px;align-items:center;margin-bottom:10px}.prow button{width:48px;padding:0;flex:none}
 input{flex:1;background:#fff;color:#10231c;border:0;border-radius:12px;min-height:50px;padding:8px 14px;font-size:18px;font-weight:600;width:100%}input::placeholder{color:#566b62;opacity:1}
+.pick{display:flex;gap:6px;background:var(--deep);border-radius:14px;padding:5px;margin-bottom:22px}.pick button{flex:1;background:none}.pick [aria-pressed=true]{background:var(--gold);color:#241a02;font-weight:800}
 .add{width:100%;background:none;border:2px dashed #6ea893;margin-bottom:18px}
 .go{width:100%;min-height:58px;font-size:19px;font-weight:800;background:var(--gold);color:#241a02}.go:hover{background:#ffdb80}
 @media(min-width:700px){.games{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}.top{padding-top:56px}}

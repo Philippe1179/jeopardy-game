@@ -11,6 +11,7 @@ Sixteen party games for one shared phone or computer, with one player list and o
 - `game-*.js`: rules, questions and screens for each of those games
 - `manifest.webmanifest` and `icon-*.png`: home screen name and icon
 - `sw.js`: saves the app for offline play (list any new file in `FILES` and raise the number in `CACHE`)
+- `voice/`: the recorded AI voice, one file per line. `tools/voice.md` says how to record more
 
 To add a game, add it to `games.js`, write `game-<id>.js`, and list that file in `sw.js`.
 

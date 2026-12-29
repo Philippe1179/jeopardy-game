@@ -8,7 +8,8 @@ Things:`The printing press=I came to Europe around 1440/Goldsmithing skills help
 const DECKS=Object.fromEntries(Object.entries(D).map(([c,s])=>[c,s.split('|').map(x=>{const i=x.indexOf('=');return{w:x.slice(0,i),c,h:x.slice(i+1).split('/')}})]));
 const {ui,go,deal,pool,byScore,save,draw,sound,esc,set}=Party,{btn,big}=ui;
 const total=g=>g.names.length*set().rounds,reader=g=>g.turn%g.names.length;
-Party.game({
+const say1=h=>h+'.',say2=x=>`The answer is ${x.w}.`;
+Party.game({say:g=>g.phase==='play'?say1(g.item.h[g.n]):g.phase==='show'?say2(g.item):'',lines:()=>Object.values(DECKS).flat().flatMap(x=>[...x.h.map(say1),say2(x)]),
 short:'One player reads clues about a mystery person, place, animal or thing. The clues start hard and get easier. The sooner you guess, the more points you get.',
 rules:[['One reader.','The reader holds the phone and can see the answer. They don\'t guess this round. Everyone takes a turn reading.'],['Hear a clue.','The first clue is the hardest and is worth 5 points. Each clue after it is worth one less.'],['Guess any time.','Shout your answer. If you\'re wrong, you can\'t guess again until the next clue.'],['Got it?','The reader taps whoever said it first. The reader then gets 1 point, so it pays to read well.']],
 win:'the most points after everyone has read wins.',noun:'mysteries',decks:DECKS,

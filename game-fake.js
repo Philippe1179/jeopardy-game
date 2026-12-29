@@ -5,7 +5,8 @@ const {ui,go,deal,byScore,draw,save,esc,mix,list,set,toast}=Party,{btn,big}=ui;
 const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu,'').replace(/^(a|an|the|some) /,'').replace(/s$/,'').trim(),clean=s=>s.toLowerCase().replace(/[.\s]+$/,'').trim();
 const q=g=>`<h2 class="q">${esc(g.item.q).replace('___','<span class="ac">_____</span>')}</h2>`;
 const begin=g=>{g.item=deal('main',ITEMS)[0];g.i=0;g.ans=[];g.votes=[];go('write')};
-Party.game({
+const say1=x=>x.q,say2=x=>`The real answer is: ${x.a}.`;
+Party.game({say:g=>g.phase==='write'?say1(g.item):g.phase==='reveal'?say2(g.item):'',lines:()=>ITEMS.flatMap(x=>[say1(x),say2(x)]),
 short:'You get a strange but true fact with a missing word. Everyone secretly makes up an answer, then you all try to pick the real one.',
 rules:[['Read the fact.','Everyone hears the same fact with a blank in it.'],['Make up an answer.','Pass the phone around. Each player types a fake answer that sounds believable.'],['Vote.','Pass it around again. Pick the answer you think is real. Your own answer is grayed out.'],['See who got fooled.','The real answer comes out, along with who wrote each fake.']],
 win:'you get 2 points for finding the real answer, and 1 point for each person who falls for your fake. The most points at the end wins.',noun:'facts',items:ITEMS,

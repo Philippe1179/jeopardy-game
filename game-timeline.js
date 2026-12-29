@@ -4,7 +4,8 @@ const ITEMS=`79:Mount Vesuvius buries Pompeii|476:The Western Roman Empire falls
 const {ui,go,deal,byScore,sound,esc,set}=Party,{big}=ui;
 const total=g=>g.names.length*set().rounds,row=(x,c='')=>`<div class="row ${c}"><span>${esc(x.q)}</span><b>${x.y}</b></div>`;
 const next=g=>{g.item=deal('main',ITEMS.filter(x=>!g.line.some(l=>l.y===x.y)))[0];go('place')};
-Party.game({
+const say1=x=>`Where does this go? ${x.q}.`,say2=x=>`${x.q}, in the year ${x.y}.`;
+Party.game({say:g=>g.phase==='place'?say1(g.item):say2(g.item),lines:()=>ITEMS.flatMap(x=>[say1(x),say2(x)]),
 short:'Build a timeline of history together. On your turn, you get an event and decide where it goes. You don\'t need to know the exact year.',
 rules:[['Get an event.','The timeline starts with one event. On your turn, you get a new one without its date.'],['Place it.','Tap the spot where you think it belongs: before, after or between the others.'],['See the year.','If you\'re right, you get a point. Either way, it goes where it belongs, and the timeline gets longer and harder.']],
 win:'the most points after everyone\'s turns wins.',noun:'events',items:ITEMS,

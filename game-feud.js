@@ -5,7 +5,8 @@ const PTS=[35,25,15,12,8,5],{ui,go,deal,sound,byTeam,draw,save,esc,set,teamName}
 const team=g=>g.turn%2,other=g=>1-team(g),reader=g=>g.teams[other(g)][(g.turn/2|0)%g.teams[other(g)].length],bank=g=>g.open.reduce((a,i)=>a+PTS[i],0);
 const board=(g,all)=>`<div class="opts">${g.item.a.map((a,i)=>{const on=g.open.includes(i);return on||all==='show'?`<div class="row ${on?'right':''}"><span>${esc(a)}</span><b>${PTS[i]}</b></div>`:all==='tap'?`<button class="row" data-a="hit" data-v="${i}"><span>${esc(a)}</span><b>${PTS[i]}</b></button>`:`<div class="row"><span>${i+1}</span><b>?</b></div>`}).join('')}</div>`;
 const done=(g,t)=>{g.to=t;g.won=bank(g);g.tscore[t]+=g.won;go('result')};
-Party.game({
+const say1=x=>x.q+'.';
+Party.game({say:g=>g.phase==='play'?say1(g.item):'',lines:()=>ITEMS.map(say1),
 short:'Like Family Feud. One team tries to name the six top answers to a question before they get three strikes.',
 rules:[['Pick the reader.','Someone from the other team holds the phone, because they can see the answers. The app says who.'],['Guess.','The reader asks the question. The guessing team shouts answers, and the reader taps any that match. Close enough counts.'],['Strikes.','If a guess isn\'t on the board, tap "Strike". Three strikes and the turn is over.'],['Steal.','The reader\'s team gets one guess at an answer that\'s left. The reader can\'t help. If they\'re right, they take all the points.'],['Show everyone.','Tap "Show the board" any time to let everyone see it without giving away the answers.']],
 win:'the team with the most points after every turn wins.',tip:'The answers were ranked for this game. They don\'t come from a real survey, so feel free to argue.',noun:'questions',items:ITEMS,teams:true,

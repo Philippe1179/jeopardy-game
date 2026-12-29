@@ -1,0 +1,6 @@
+const {chromium}=require('playwright');const http=require('http'),fs=require('fs');const dir=__dirname+'/../';
+http.createServer((q,r)=>{const f=q.url.split('?')[0].slice(1)||'index.html';try{const x=fs.readFileSync(dir+f);r.writeHead(200,{'content-type':{html:'text/html',js:'text/javascript',css:'text/css'}[f.split('.').pop()]||''});r.end(x)}catch{r.writeHead(404);r.end()}}).listen(8899);
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({serviceWorkers:'block'})).newPage();await p.route(u=>u.hostname!=='localhost',r=>r.abort());p.on('pageerror',e=>console.error(e.message));const U='http://localhost:8899/',out={};
+const get=async(u,f)=>{await p.goto(U+u);await p.waitForTimeout(250);const l=await p.evaluate(f+'().map(t=>[Night.hash(Night.plain(t)),Night.plain(t)])');let n=0;for(const[h,t]of l){if(out[h]&&out[h]!==t)console.error('CLASH',t);out[h]=t;n+=t.length}console.error(u,l.length,n)};
+await get('','hubLines');await get('jeopardy.html','jeopardyLines');await get('imposter.html','imposterLines');const ids=await p.goto(U).then(()=>p.evaluate(()=>GAMES.filter(g=>g.href.startsWith('play')).map(g=>g.id)));for(const i of ids)await get('play.html?g='+i,'Party.lines');
+fs.writeFileSync('lines.json',JSON.stringify(out,null,0));console.error(Object.keys(out).length);process.exit()})()

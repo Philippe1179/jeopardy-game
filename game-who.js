@@ -3,7 +3,7 @@ const ITEMS=`What would you do first if you won the lottery?|What's a movie you 
 const {ui,go,deal,byScore,draw,save,esc,mix,set,toast}=Party,{big}=ui;
 const begin=g=>{g.item=deal('main',ITEMS)[0].q;g.i=0;g.ans=[];g.picks=g.names.map(()=>({}));go('write')};
 const q=g=>`<h2 class="q">${esc(g.item)}</h2>`;
-Party.game({
+Party.game({say:g=>g.phase==='write'?g.item:'',lines:()=>ITEMS.map(x=>x.q),
 short:'Everyone secretly answers the same question. Then you try to match each answer to the person who wrote it.',
 rules:[['Read the question.','Everyone gets the same one.'],['Answer in secret.','Pass the phone around and type a true answer. Try not to give yourself away.'],['Match them up.','Pass it around again. For each answer, tap who you think wrote it.'],['See the answers.','Then make people explain themselves.']],
 win:'you get a point for each answer you match to the right person. The most points at the end wins.',soft:['pick'],noun:'questions',items:ITEMS,

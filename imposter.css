@@ -42,6 +42,7 @@ section{background:var(--card);border-radius:20px;padding:18px;margin-bottom:14p
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.votes button{min-height:66px;font-size:20px;line-height:1.2;overflow-wrap:anywhere}.full{grid-column:1/-1}
 .ghost{background:none;color:var(--mute);width:100%}
 /* Sheet */
+.wide{width:100%;margin-bottom:12px}
 .list{display:grid;gap:8px}.list button{text-align:left;padding:12px 16px}.armed small{color:inherit}
 dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:88vh;overflow:auto;padding:18px}dialog::backdrop{background:#0a0205d9}dialog .row{margin-bottom:14px}.peek{display:grid;gap:16px}
 .rules{padding:0;list-style:none;display:grid;gap:8px}.rules li{background:var(--bg2);border-radius:14px;padding:12px 14px}.rules b{color:var(--gold)}.plain{padding-left:20px;display:grid;gap:6px}

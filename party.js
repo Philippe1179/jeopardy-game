@@ -34,7 +34,7 @@ const stop=()=>{const g=G();g.left=secs();g.end=0};
 const sound=(f=660,d=.5,type='sine',v=.2)=>{try{const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(v,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.start();o.stop(audio.currentTime+d)}catch{}};
 const wakeAudio=()=>{try{audio??=new(window.AudioContext||window.webkitAudioContext)();if(audio.state!=='running')audio.resume()}catch{}};
 const clock=()=>{const g=G();if(!g?.end)return clearInterval(tick);const s=secs(),c=$('clock');if(c&&c.textContent!==fmt(s)){c.textContent=fmt(s);c.classList.toggle('low',s<=10)}
- def.tick?.(g);if(!s){g.end=0;g.left=0;clearInterval(tick);while(S.hist.at(-1)?.end)S.hist.pop();def.timeup(g)}};
+ def.tick?.(g);if(!s){g.end=0;g.left=0;clearInterval(tick);while(S.hist.at(-1)?.end)S.hist.pop();def.timeup(g);if(!def.quiet&&Night.F.voice.on)Night.speak("Time's up!")}};
 const awake=async()=>{const on=G()&&G().phase!=='over';try{if(on&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}else if(!on&&lock)await lock.release()}catch{}};
 
 /* Moving through a game. S.hist keeps a copy of the game before each step, so Back can return to it. */
@@ -75,7 +75,9 @@ const timer=()=>`<div id="clock" role="timer">${fmt(secs())}</div>`;
 const pass=(name,secret,next='')=>`<p>Pass the phone to</p><h2 class="big">${esc(name)}</h2>${ui.shown?secret+next:`<button class="card cover" data-a="_show"><span>Make sure nobody else can see</span><b>Tap to start</b></button>${big("I'm "+esc(name),'_show')}`}`;
 const scores=(plus)=>{const g=G(),r=g.teams?[0,1].map(t=>({n:teamName(t),s:g.tscore[t],i:g.teams[t][0]})):g.names.map((n,i)=>({n,s:g.score[i],i,d:plus?.[i]}));return`<ol class="rank">${r.sort((a,b)=>b.s-a.s).map(p=>`<li><i style="--c:${colors[p.i]}" aria-hidden="true">${esc([...p.n][0])}</i><span>${esc(p.n)}${p.d?`<small>+${p.d} this round</small>`:''}</span><b>${p.s}</b></li>`).join('')}</ol>`};
 const back='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-const rules=()=>`<ol class="rules">${def.rules.map(([b,t])=>`<li><b>${b}</b> ${t}</li>`).join('')}</ol><p class="winrule"><b>To win:</b> ${def.win}</p>${def.tip?`<p>${def.tip}</p>`:''}`;
+const rules=()=>`${btn('Read the rules to me','_readRules','','class="wide"')}<ol class="rules">${def.rules.map(([b,t])=>`<li><b>${b}</b> ${t}</li>`).join('')}</ol><p class="winrule"><b>To win:</b> ${def.win}</p>${def.tip?`<p>${def.tip}</p>`:''}`;
+// Everything said in the rules, as one recording.
+const rulesSaid=()=>Night.plain(`${info.name}. ${def.rules.map(([b,t])=>b+' '+t).join(' ')} To win: ${def.win} ${def.tip||''}`);
 const cats=()=>{S.set.cats=(S.set.cats||Object.keys(def.decks)).filter(c=>def.decks[c]);return S.set.cats};
 const pool=()=>def.decks?cats().flatMap(c=>def.decks[c]):def.items;
 
@@ -84,17 +86,25 @@ const setup=()=>{const p=people(),un=pool()?unused('main',pool()).length:0,n=poo
 <section><div class="row"><h2>${def.teams?'Teams':'Players'}</h2><div class="step"><button data-a="_less" aria-label="Fewer players" ${p.length<=1?'disabled':''}>−</button><b>${p.length}</b><button data-a="_more" aria-label="More players" ${p.length>=info.max?'disabled':''}>+</button></div></div><div class="names">${p.map((x,i)=>`<input data-name="${i}" value="${esc(x)}" maxlength="14" placeholder="Player ${i+1}" aria-label="Name of player ${i+1}" autocomplete="off" autocapitalize="words">`).join('')}</div>
 ${def.teams?`<div class="teams">${[0,1].map(t=>`<div><h3>Team ${t+1}</h3>${p.map((x,i)=>sides()[i]===t?`<button data-a="_side" data-v="${i}" id="side${i}">${esc(nameOf(x,i))}</button>`:'').join('')}</div>`).join('')}</div><div class="row"><p>Tap a name to switch teams.</p>${btn('Mix up','_mix')}</div>`:''}</section>
 ${def.settings?.length?`<section>${def.settings.map(([k,t,o])=>`<h2>${t}</h2><div class="seg">${o.map(([v,l])=>`<button data-a="_set" data-k="${k}" data-v="${v}" aria-pressed="${S.set[k]===v}">${l}</button>`).join('')}</div>`).join('')}</section>`:''}
+${def.say?`<section><h2>Read questions out loud</h2><div class="seg">${[[1,'On'],[0,'Off']].map(([v,t])=>`<button data-a="_talk" data-v="${v}" aria-pressed="${+Night.F.voice.on===v}">${t}</button>`).join('')}</div></section>`:''}
 ${def.decks?`<section><div class="row"><h2>Categories</h2>${btn(cats().length===Object.keys(def.decks).length?'Clear all':'Pick all','_all')}</div><div class="chips">${Object.keys(def.decks).map(c=>`<button data-a="_cat" data-v="${esc(c)}" aria-pressed="${cats().includes(c)}">${c}</button>`).join('')}</div></section>`:''}
 ${n?`<section><p>${un} of ${n} ${def.noun} still new. They don't repeat until you've used them all.</p>${un<n?btn('Mark all as new','_forget','',sure('Tap again to clear')):''}</section>`:''}</main><div class="foot">${big("Let's play",'_start')}</div>`};
+// The question on screen, if the game has one to read. It's read once when it first appears.
+const said=()=>{const g=G();return g&&g.phase!=='over'&&def.say?.(g)||''};
+let last=null;
+const read=()=>{const t=said();if(t===last)return;const first=last===null;last=t;if(!t)Night.hush();else if(!first&&Night.F.voice.on)Night.speak(t)};
+const speaker='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>';
+const voiceBtn=()=>def.say?btn('Read questions out loud: '+(Night.F.voice.on?'on':'off'),'_voice'):'';
 const overView=()=>`<main class="stage"><h2 class="big ac">${esc(G().title)}</h2>${G().note}${def.noscore?'':scores()}${big('Play again','_start')}${btn('Change players or settings','_setup')}</main>`;
 const draw=()=>{clearInterval(tick);const g=G(),v=g?.phase;document.body.className=g?'in p-'+v:'setup';
- $('app').innerHTML=`<nav>${g?`<button data-a="_back" class="bk">${back}Back</button><span></span>${btn('Menu','_menu')}`:`<a href="./">${back}All games</a><span></span>${btn('Rules','_rules')}`}</nav>`+(!g?setup():v==='over'?overView():`<main class="stage">${def.views[v](g)}</main>`);
- if(g?.end){tick=setInterval(clock,100);clock()}awake();guard()};
+ $('app').innerHTML=`<nav>${g?`<button data-a="_back" class="bk">${back}Back</button><span></span>${said()?`<button data-a="_say" class="ic" aria-label="Read it again">${speaker}</button>`:''}${btn('Menu','_menu')}`:`<a href="./">${back}All games</a><span></span>${btn('Rules','_rules')}`}</nav>`+(!g?setup():v==='over'?overView():`<main class="stage">${def.views[v](g)}</main>`);
+ if(g?.end){tick=setInterval(clock,100);clock()}awake();guard();read()};
 const keep=()=>{save();const y=scrollY;draw();scrollTo(0,y)};
 const open=(t,h)=>{$('sheet').innerHTML=`<div class="row"><h2>${t}</h2>${btn('Close','_close')}</div>${h}`;if(!$('sheet').open)$('sheet').showModal()};
 
 const base={
- _show:()=>{ui.shown=true;draw();document.querySelector('.stage input,.stage textarea')?.focus()},_rules:()=>open('How to play',rules()),_close:()=>$('sheet').close(),_start:start,_back:goBack,_menu:()=>open('Menu',`<div class="list">${btn('Restart this game<small>Same players and settings, scores back to zero</small>','_restart','',sure('Tap again to restart'))}${btn('Change players or settings<small>Ends this game</small>','_setup','',sure('Tap again to end this game'))}${btn('How to play','_rules')}${btn('All games<small>Your game is saved, so you can come back to it</small>','_hub')}</div>`),
+ _show:()=>{ui.shown=true;draw();document.querySelector('.stage input,.stage textarea')?.focus()},_rules:()=>open('How to play',rules()),_readRules:(v,b)=>{const t='Read the rules to me';if(Night.speaking()){Night.hush();b.textContent=t}else{b.textContent='Stop reading';Night.speak(rulesSaid(),()=>b.textContent=t)}},_close:()=>$('sheet').close(),_start:start,_back:goBack,_menu:()=>open('Menu',`<div class="list">${btn('Restart this game<small>Same players and settings, scores back to zero</small>','_restart','',sure('Tap again to restart'))}${btn('Change players or settings<small>Ends this game</small>','_setup','',sure('Tap again to end this game'))}${voiceBtn()}${btn('How to play','_rules')}${btn('All games<small>Your game is saved, so you can come back to it</small>','_hub')}</div>`),
+ _say:()=>Night.speak(said()),_talk:v=>{Night.F.voice.on=!!+v;Night.save();keep()},_voice:()=>{const v=Night.F.voice;v.on=!v.on;Night.save();if(v.on&&said())Night.speak(said());else Night.hush();base._menu()},
  _restart:()=>{$('sheet').close();start()},_hub:()=>{location.href='./'},
  _setup:()=>{if($('sheet').open)$('sheet').close();S.game=null;S.hist=[];save();draw();scrollTo(0,0)},
  _less:()=>{people().pop();Night.save();keep()},_more:()=>{people().push('');Night.save();keep()},
@@ -114,4 +124,6 @@ const game=d=>{def=d;for(const[k,,o,v]of d.settings||[])S.set[k]??=v??o[0][0];if
  // If a timed turn was left open and the app was closed, it carries on by the clock.
  draw();if(!S.seen){S.seen=true;save();base._rules()}};
 const s=document.createElement('script');s.src=`game-${info.id}.js`;setTimeout(()=>document.body.append(s));
-return{game,go,draw,save,toast,deal,pool,run,stop,secs,sound,over,byScore,byTeam,teamName,open,ui:Object.assign(ui,{btn,big,sure,timer,pass,scores}),esc,mix,list,set:()=>S.set,G}})();
+$('sheet').addEventListener('close',()=>Night.hush());
+// lines lists everything this game can say, for making the recordings.
+return{lines:()=>[...(def.lines?.()||[]),rulesSaid(),"Time's up!"],game,go,draw,save,toast,deal,pool,run,stop,secs,sound,over,byScore,byTeam,teamName,open,ui:Object.assign(ui,{btn,big,sure,timer,pass,scores}),esc,mix,list,set:()=>S.set,G}})();
