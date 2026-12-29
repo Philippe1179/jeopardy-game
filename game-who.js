@@ -6,7 +6,7 @@ const q=g=>`<h2 class="q">${esc(g.item)}</h2>`;
 Party.game({
 short:'Everyone secretly answers the same question. Then you try to match each answer to the person who wrote it.',
 rules:[['Read the question.','Everyone gets the same one.'],['Answer in secret.','Pass the phone around and type a true answer. Try not to give yourself away.'],['Match them up.','Pass it around again. For each answer, tap who you think wrote it.'],['See the answers.','Then make people explain themselves.']],
-win:'you get a point for each answer you match to the right person. The most points at the end wins.',noun:'questions',items:ITEMS,
+win:'you get a point for each answer you match to the right person. The most points at the end wins.',soft:['pick'],noun:'questions',items:ITEMS,
 settings:[['rounds','Questions',[[3,'3'],[5,'5'],[8,'8']],3]],
 start:g=>{g.round=1;begin(g)},
 views:{

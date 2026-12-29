@@ -14,6 +14,8 @@ return{MAX,F,save,
  nameOf:(n,i)=>n.trim()||'Player '+(i+1),
  // Recording the same game again replaces its earlier result.
  record:(g,id,w)=>{F.log=[{id:g+id,g,t:Date.now(),w},...F.log.filter(x=>x.id!==g+id)].slice(0,500);save()},
+ // Used when a finished game is reopened with Back.
+ unrecord:(g,id)=>{F.log=F.log.filter(x=>x.id!==g+id);save()},
  esc:s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),
  mix:a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a},
  list:a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a.at(-1),

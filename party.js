@@ -9,7 +9,7 @@ document.documentElement.style.cssText=`--bg:${info.bg};--ac:${info.ac}`;
 document.querySelector('[name=theme-color]').content=info.bg;
 const KEY='party-'+info.id;
 // S is everything saved for this game: settings, questions already used, and the game in progress (S.game).
-let S={set:{},side:[],used:{},game:null,seen:false},def,tick,toastT,lock,audio;
+let S={set:{},side:[],used:{},game:null,hist:[],seen:false},def,tick,toastT,lock,audio;
 try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const people=()=>Night.people(),G=()=>S.game;
@@ -34,17 +34,30 @@ const stop=()=>{const g=G();g.left=secs();g.end=0};
 const sound=(f=660,d=.5,type='sine',v=.2)=>{try{const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(v,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.start();o.stop(audio.currentTime+d)}catch{}};
 const wakeAudio=()=>{try{audio??=new(window.AudioContext||window.webkitAudioContext)();if(audio.state!=='running')audio.resume()}catch{}};
 const clock=()=>{const g=G();if(!g?.end)return clearInterval(tick);const s=secs(),c=$('clock');if(c&&c.textContent!==fmt(s)){c.textContent=fmt(s);c.classList.toggle('low',s<=10)}
- def.tick?.(g);if(!s){g.end=0;g.left=0;clearInterval(tick);def.timeup(g)}};
+ def.tick?.(g);if(!s){g.end=0;g.left=0;clearInterval(tick);while(S.hist.at(-1)?.end)S.hist.pop();def.timeup(g)}};
 const awake=async()=>{const on=G()&&G().phase!=='over';try{if(on&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}else if(!on&&lock)await lock.release()}catch{}};
 
-/* Moving through a game */
-const go=phase=>{G().phase=phase;ui.shown=false;save();draw();scrollTo(0,0)};
+/* Moving through a game. S.hist keeps a copy of the game before each step, so Back can return to it. */
+let moved=false;
+const copy=()=>{const g=JSON.parse(JSON.stringify(G()));g.left=secs();return g};
+// Runs a game's own action. Small changes that are easy to tap again (soft) don't count as a step.
+const SOFT=['flip','less','more','bet','ask','hide','roll'];
+const act=(name,...a)=>{const old=copy();moved=false;def.acts[name](...a);
+ if(G()&&(moved||!SOFT.includes(name)&&!def.soft?.includes(name))&&JSON.stringify({...copy(),left:0})!==JSON.stringify({...old,left:0})){S.hist=[...S.hist,old].slice(-80);save();draw()}};
+const goBack=()=>{const g=G();if(!g)return;if(g.phase==='over')Night.unrecord(info.id,g.id);
+ const o=S.hist.pop();if(!o)return base._setup();
+ if(o.end)o.end=g.end&&g.phase===o.phase?g.end:Date.now()+o.left*1000;
+ S.game=o;ui.shown=false;save();draw();scrollTo(0,0)};
+// The phone's own back button does the same thing while a game is on.
+const guard=()=>{if(G()&&!history.state?.inGame)try{history.pushState({inGame:true},'')}catch{}};
+addEventListener('popstate',()=>{if($('sheet').open){$('sheet').close();guard()}else if(G())goBack();else if(!history.state?.inGame)history.back()});
+const go=phase=>{moved=true;G().phase=phase;ui.shown=false;save();draw();scrollTo(0,0)};
 const start=()=>{const n=people().length,names=people().map(nameOf);
  if(n<info.min)return toast(`You need at least ${info.min} players.`);if(n>info.max)return toast(`This game takes up to ${info.max} players.`);
  if(new Set(names.map(x=>x.trim().toLowerCase())).size<n)return toast('Two players have the same name. Change one first.');
  if(def.teams&&[0,1].some(t=>sides().filter(s=>s===t).length<2))return toast('Each team needs at least two players. Tap a name to switch teams.');
  if(def.decks&&!cats().length)return toast('Pick at least one category.');
- S.game={id:Date.now(),phase:'',names,score:names.map(()=>0),end:0,left:0};
+ S.hist=[];S.game={id:Date.now(),phase:'',names,score:names.map(()=>0),end:0,left:0};
  if(def.teams)Object.assign(S.game,{teams:[0,1].map(t=>names.map((_,i)=>i).filter(i=>sides()[i]===t)),tscore:[0,0]});
  def.start(S.game,S.set)};
 const teamName=t=>list(G().teams[t].map(i=>G().names[i]));
@@ -75,13 +88,15 @@ ${def.decks?`<section><div class="row"><h2>Categories</h2>${btn(cats().length===
 ${n?`<section><p>${un} of ${n} ${def.noun} still new. They don't repeat until you've used them all.</p>${un<n?btn('Mark all as new','_forget','',sure('Tap again to clear')):''}</section>`:''}</main><div class="foot">${big("Let's play",'_start')}</div>`};
 const overView=()=>`<main class="stage"><h2 class="big ac">${esc(G().title)}</h2>${G().note}${def.noscore?'':scores()}${big('Play again','_start')}${btn('Change players or settings','_setup')}</main>`;
 const draw=()=>{clearInterval(tick);const g=G(),v=g?.phase;document.body.className=g?'in p-'+v:'setup';
- $('app').innerHTML=`<nav><a href="./">${back}All games</a><span></span>${g&&v!=='over'?btn('End game','_setup','',sure('Tap again to end')):''}${btn('Rules','_rules')}</nav>`+(!g?setup():v==='over'?overView():`<main class="stage">${def.views[v](g)}</main>`);
- if(g?.end){tick=setInterval(clock,100);clock()}awake()};
+ $('app').innerHTML=`<nav>${g?`<button data-a="_back" class="bk">${back}Back</button><span></span>${btn('Menu','_menu')}`:`<a href="./">${back}All games</a><span></span>${btn('Rules','_rules')}`}</nav>`+(!g?setup():v==='over'?overView():`<main class="stage">${def.views[v](g)}</main>`);
+ if(g?.end){tick=setInterval(clock,100);clock()}awake();guard()};
 const keep=()=>{save();const y=scrollY;draw();scrollTo(0,y)};
 const open=(t,h)=>{$('sheet').innerHTML=`<div class="row"><h2>${t}</h2>${btn('Close','_close')}</div>${h}`;if(!$('sheet').open)$('sheet').showModal()};
 
 const base={
- _show:()=>{ui.shown=true;draw();document.querySelector('.stage input,.stage textarea')?.focus()},_rules:()=>open('How to play',rules()),_close:()=>$('sheet').close(),_start:start,_setup:()=>{S.game=null;save();draw();scrollTo(0,0)},
+ _show:()=>{ui.shown=true;draw();document.querySelector('.stage input,.stage textarea')?.focus()},_rules:()=>open('How to play',rules()),_close:()=>$('sheet').close(),_start:start,_back:goBack,_menu:()=>open('Menu',`<div class="list">${btn('Restart this game<small>Same players and settings, scores back to zero</small>','_restart','',sure('Tap again to restart'))}${btn('Change players or settings<small>Ends this game</small>','_setup','',sure('Tap again to end this game'))}${btn('How to play','_rules')}${btn('All games<small>Your game is saved, so you can come back to it</small>','_hub')}</div>`),
+ _restart:()=>{$('sheet').close();start()},_hub:()=>{location.href='./'},
+ _setup:()=>{if($('sheet').open)$('sheet').close();S.game=null;S.hist=[];save();draw();scrollTo(0,0)},
  _less:()=>{people().pop();Night.save();keep()},_more:()=>{people().push('');Night.save();keep()},
  _side:v=>{S.side[v]=1-S.side[v];keep()},_mix:()=>{S.side=mix(people().map((_,i)=>i%2));keep()},
  _set:(v,b)=>{S.set[b.dataset.k]=+v;keep()},_forget:()=>{S.used={};keep()},
@@ -89,13 +104,13 @@ const base={
 document.addEventListener('click',e=>{if(e.target===$('sheet'))return $('sheet').close();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const d=b.dataset;wakeAudio();
  // Buttons that can't be undone need a second tap.
  if(d.sure&&!('armed' in d)){document.querySelectorAll('[data-armed]').forEach(x=>x.off());d.armed='';const was=b.innerHTML;b.textContent=d.sure;b.classList.add('armed');const t=setTimeout(()=>b.off(),4000);b.off=()=>{clearTimeout(t);delete d.armed;b.innerHTML=was;b.classList.remove('armed')};return}
- const f=base[d.a]||def.acts[d.a];f(d.a[0]==='_'?d.v:isNaN(d.v)||d.v===''?d.v:+d.v,d.a[0]==='_'?b:G(),b)});
+ if(base[d.a])base[d.a](d.v,b);else act(d.a,isNaN(d.v)||d.v===''?d.v:+d.v,G(),b)});
 document.addEventListener('input',e=>{const i=e.target.dataset.name;if(i!=null){people()[i]=e.target.value;Night.save();const s=$('side'+i);if(s)s.textContent=nameOf(e.target.value,+i)}else def.input?.(e.target,G())});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName!=='INPUT')return;const i=e.target.dataset.name;if(i!=null){const n=document.querySelector(`[data-name="${+i+1}"]`);n?n.focus():e.target.blur()}else document.querySelector('.stage .go')?.click()});
 // Hide a private screen if the app goes to the background, but keep anything being typed.
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ui.shown&&!document.querySelector('.stage input,.stage textarea')){ui.shown=false;draw()}}else{awake();clock()}});
 
-const game=d=>{def=d;for(const[k,,o,v]of d.settings||[])S.set[k]??=v??o[0][0];if(G()&&G().phase!=='over'&&!d.views[G().phase])S.game=null;
+const game=d=>{def=d;for(const[k,,o,v]of d.settings||[])S.set[k]??=v??o[0][0];if(G()&&G().phase!=='over'&&!d.views[G().phase]){S.game=null;S.hist=[]}
  // If a timed turn was left open and the app was closed, it carries on by the clock.
  draw();if(!S.seen){S.seen=true;save();base._rules()}};
 const s=document.createElement('script');s.src=`game-${info.id}.js`;setTimeout(()=>document.body.append(s));
