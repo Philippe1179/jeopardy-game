@@ -1,12 +1,14 @@
-# jeopardy-game
+# Game Night
 
-A Jeopardy-style trivia game for one to six players sharing one screen. It installs to a phone's home screen and works offline.
+Party games for one shared phone or computer: Jeopardy and Imposter, with one player list and one scoreboard. It installs to a phone's home screen and works offline.
 
-- `index.html`: the page
-- `style.css`: the look
-- `app.js`: screens, scoring and saving
-- `questions.js`: every category, question and final
+- `index.html`, `hub.js`, `hub.css`: the list of games, players and the scoreboard
+- `shared.js`: players and wins, used by every game
+- `jeopardy.html`, `app.js`, `style.css`, `questions.js`: Jeopardy
+- `imposter.html`, `imposter.js`, `imposter.css`, `words.js`: Imposter
 - `manifest.webmanifest` and `icon-*.png`: home screen name and icon
-- `sw.js`: saves the game for offline play (list any new file in `FILES`)
+- `sw.js`: saves the app for offline play (list any new file in `FILES` and raise the number in `CACHE`)
+
+To add a game, make a page for it, load `shared.js` first, and add it to `GAMES` in `hub.js`.
 
 There is no build step. Vercel publishes every push to `main`.

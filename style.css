@@ -33,6 +33,7 @@ input::placeholder{color:#5d6390;opacity:1}
 .start p{color:var(--soft);font-size:18px;margin-bottom:8px}
 .start small{display:block;font-weight:600;font-size:14px}
 @media(min-width:900px){.home{flex-direction:row}.start{align-content:center;order:-1;margin:0;padding:40px;text-align:left;width:44%;max-width:none}.start h1{font-size:clamp(80px,9vw,136px)}}
+.hub{position:absolute;top:12px;left:12px;z-index:1;display:flex;align-items:center;gap:6px;min-height:48px;padding:0 16px 0 10px;border-radius:12px;background:var(--night);color:#fff;font-weight:600;text-decoration:none}.hub:hover{background:#18229a}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two button{font-size:17px;padding-inline:8px;line-height:1.2}
 .link{background:none;color:var(--soft);text-decoration:underline;text-underline-offset:3px}.link.bad{background:var(--red);color:#fff;text-decoration:none}
 /* Setup */
