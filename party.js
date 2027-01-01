@@ -57,6 +57,8 @@ const start=()=>{const n=people().length,names=people().map(nameOf);
  if(new Set(names.map(x=>x.trim().toLowerCase())).size<n)return toast('Two players have the same name. Change one first.');
  if(def.teams&&[0,1].some(t=>sides().filter(s=>s===t).length<2))return toast('Each team needs at least two players. Tap a name to switch teams.');
  if(def.decks&&!cats().length)return toast('Pick at least one category.');
+ // Games marked fresh never repeat an item by surprise: they won't start without enough new ones.
+ if(def.fresh){const un=unused('main',pool()).length;if(un<S.set[def.fresh])return toast(un?`Only ${un} new ${def.noun} left. Pick fewer rounds, or mark all as new.`:`You've played every one! Mark all as new to play them again.`)}
  S.hist=[];S.game={id:Date.now(),phase:'',names,score:names.map(()=>0),end:0,left:0};
  if(def.teams)Object.assign(S.game,{teams:[0,1].map(t=>names.map((_,i)=>i).filter(i=>sides()[i]===t)),tscore:[0,0]});
  def.start(S.game,S.set)};
@@ -88,7 +90,7 @@ ${def.teams?`<div class="teams">${[0,1].map(t=>`<div><h3>Team ${t+1}</h3>${p.map
 ${def.settings?.length?`<section>${def.settings.map(([k,t,o])=>`<h2>${t}</h2><div class="seg">${o.map(([v,l])=>`<button data-a="_set" data-k="${k}" data-v="${v}" aria-pressed="${S.set[k]===v}">${l}</button>`).join('')}</div>`).join('')}</section>`:''}
 ${def.say?`<section><h2>Read questions out loud</h2><div class="seg">${[[1,'On'],[0,'Off']].map(([v,t])=>`<button data-a="_talk" data-v="${v}" aria-pressed="${+Night.F.voice.on===v}">${t}</button>`).join('')}</div></section>`:''}
 ${def.decks?`<section><div class="row"><h2>Categories</h2>${btn(cats().length===Object.keys(def.decks).length?'Clear all':'Pick all','_all')}</div><div class="chips">${Object.keys(def.decks).map(c=>`<button data-a="_cat" data-v="${esc(c)}" aria-pressed="${cats().includes(c)}">${c}</button>`).join('')}</div></section>`:''}
-${n?`<section><p>${un} of ${n} ${def.noun} still new. They don't repeat until you've used them all.</p>${un<n?btn('Mark all as new','_forget','',sure('Tap again to clear')):''}</section>`:''}</main><div class="foot">${big("Let's play",'_start')}</div>`};
+${n?`<section><p>${un} of ${n} ${def.noun} still new. ${def.fresh?'You never get one twice on this phone, unless you mark them all as new.':"They don't repeat until you've used them all."}</p>${un<n?btn('Mark all as new','_forget','',sure('Tap again to clear')):''}</section>`:''}</main><div class="foot">${big("Let's play",'_start')}</div>`};
 // The question on screen, if the game has one to read. It's read once when it first appears.
 const said=()=>{const g=G();return g&&g.phase!=='over'&&def.say?.(g)||''};
 let last=null;
