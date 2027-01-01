@@ -15,7 +15,7 @@ def spoken(t):
     t=re.sub(r'(?<![\d,.])(10[1-9]\d|1[1-9]\d\d|20\d\d)(s)?(?!\d|,\d)',year,t)
     return re.sub(r'\b(\d)0s\b',lambda m:num2words(int(m[1])*10)[:-1]+'ies',t)
 # Corrections in the voice's own sound alphabet, for words it gets wrong.
-SOUND=[('bˈɜːdʒ kˈɑːlɪfə','bˈɜːdʒ kəlˈiːfə'),('lˌæ pˈæz','lˌɑː pˈɑːz'),('ˈɛtʃɪdnə','ɪkˈɪdnə'),('ɹˈeɪkdʒɐvˌɪk','ɹˈeɪkjəvˌɪk'),('kˈæpseɪsˌɪn','kæpsˈeɪəsɪn'),('pˈɛtɹɪtʃɚ','pˈɛtɹɪkˌɔːɹ'),('bˈeɪkəl','baɪkˈɑːl'),('ˈɛlˈɔːɹeɪəl','lˌɔːɹiˈæl'),
+SOUND=[('ɡleɪbˈɛlə','ɡləbˈɛlə'),('bˈɔːɹbɔːɹˌɪɡməs','bˌɔːɹbəɹˈɪɡməs'),('bˈɜːdʒ kˈɑːlɪfə','bˈɜːdʒ kəlˈiːfə'),('lˌæ pˈæz','lˌɑː pˈɑːz'),('ˈɛtʃɪdnə','ɪkˈɪdnə'),('ɹˈeɪkdʒɐvˌɪk','ɹˈeɪkjəvˌɪk'),('kˈæpseɪsˌɪn','kæpsˈeɪəsɪn'),('pˈɛtɹɪtʃɚ','pˈɛtɹɪkˌɔːɹ'),('bˈeɪkəl','baɪkˈɑːl'),('ˈɛlˈɔːɹeɪəl','lˌɔːɹiˈæl'),
 ('ɡˈɑːɹʃə mˈɑːɹkɛz','ɡɑːɹsˈiːə mˈɑːɹkɛz'),('mˈɔːnə kˈiː','mˈaʊnə kˈeɪə'),('oʊmˈæn','oʊmˈɑːn'),('dˈʌbəl ˈaɪ sˈiː','dˈʌbəl ˈeɪ sˈiː'),('ˈɛm sˈiː ˈaɪ','ˈɛm sˈiː ˈeɪ'),('ˈʌfɪzi','uːfˈiːtsi'),('sˈeɪn ','sˈɛn '),('sˈeɪn.','sˈɛn.'),('sˈeɪn?','sˈɛn?')]
 def sounds(t,tokenizer):
     s=spoken(t);p=tokenizer.phonemize(s,'en-us')

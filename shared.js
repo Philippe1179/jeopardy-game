@@ -36,4 +36,18 @@ return{MAX,F,save,plain,hash,speak,hush,speaking:()=>!!job,
  list:a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a.at(-1),
  colors:['#ff8a70','#4fe0c0','#ffd95e','#c9a5ff','#ff9fd2','#a9e85f','#7cc4ff','#ffb35c','#e6e0d0','#8ff0a4','#f58fff','#9fb0ff']};
 })();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+
+/* Tells people with the app open when a newer version is out. Checks on opening, on coming back to the app, and every minute. */
+(()=>{
+let later=0;
+const show=v=>{if(document.getElementById('update'))return;
+ const d=document.createElement('div');d.id='update';d.setAttribute('role','status');
+ d.style.cssText='position:fixed;z-index:50;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:440px;margin:auto;display:flex;align-items:center;gap:8px;padding:12px 12px 12px 16px;border-radius:16px;background:#fff;color:#16161c;box-shadow:0 8px 30px #0008;font-weight:600;text-align:left';
+ const b='min-height:44px;padding:0 14px;border:0;border-radius:12px;font:inherit;cursor:pointer;flex:none;width:auto;margin:0;';
+ d.innerHTML=`<span style="flex:1;line-height:1.3">An update is ready</span><button style="${b}background:#ececf1;color:#16161c">Later</button><button style="${b}background:#16161c;color:#fff">Refresh</button>`;
+ const[no,yes]=d.querySelectorAll('button');no.onclick=e=>{e.stopPropagation();later=v;d.remove()};yes.onclick=e=>{e.stopPropagation();location.reload()};
+ document.body.append(d)};
+const check=()=>{if(document.hidden)return;fetch('version.js',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const v=+t.match(/VERSION=(\d+)/)?.[1];if(v>VERSION&&v!==later)show(v)}).catch(()=>{})};
+check();setInterval(check,60000);document.addEventListener('visibilitychange',check);
+})();
